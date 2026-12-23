@@ -77,7 +77,7 @@ def plan(c: Context) -> Step | None:
 
 
 def diagram(c: Context) -> Step | None:
-    file = c.store.path / "out" / "diagram" / "view.json"
+    file = c.store.path / "cache" / "view.json"
     if file.exists() and json.loads(file.read_text(encoding="utf-8"))["version"] == c.store.version():
         return None
     return Step("run", f"vp diagram {c.store.name}")

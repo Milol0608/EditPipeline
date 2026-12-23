@@ -23,7 +23,7 @@ def store(clips):
     wide, tall, photo, tune = ids["wide.mp4"], ids["tall.mp4"], ids["photo.png"], ids["tune.wav"]
     data["captions"] = {"on": True, "style": "pop"}
     data["sections"] = [
-        {"id": "s1", "title": "One", "goal": "g", "key_frames": keys("s1", wide),
+        {"id": "s1", "title": "One </script><b>", "goal": "g", "key_frames": keys("s1", wide),
          "titles": [{"id": "t1", "text": "Hello: 'you' {x}\\n", "start": 0.1, "seconds": 5}],
          "shots": [{"id": "h1", "source": {"asset_id": wide, "start": 0, "end": 2}, "speed": 2, "camera_effect": {"move": "push_in"}},
                    {"id": "h2", "source": {"asset_id": tall, "start": 1, "end": 2}, "fit": "blur", "transition_in": {"kind": "dissolve", "seconds": 0.3}}]},
@@ -119,8 +119,9 @@ def test_capcut_description(store):
 def test_diagram_is_complete_and_holds_no_paths(store):
     assert main(["diagram", "trip"]) == 0
     folder = store.path / "out" / "diagram"
-    text = (folder / "view.json").read_text(encoding="utf-8")
-    data = json.loads(text)
+    text = (folder / "index.html").read_text(encoding="utf-8")
+    data = json.loads(text.split('id="plan">')[1].split("</script>")[0])
+    assert data["sections"][0]["title"] == "One </script><b>"
     assert all((folder / k["image"]).exists() for s in data["sections"] for k in s["key_frames"])
     assert ":\\\\" not in text and "footage.json" not in text
 

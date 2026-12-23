@@ -103,8 +103,12 @@ def build(store: Store, project: Project, previews: bool = False) -> tuple[Path,
                 (folder / "previews").mkdir(exist_ok=True)
                 shutil.copyfile(clip, folder / "previews" / clip.name)
                 data["previews"].append(int(clip.stem))
-    write(folder / "view.json", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-    shutil.copyfile(PAGE, folder / "index.html")
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    write(store.path / "cache" / "view.json", text)
+    # The plan goes inside the page, so it also opens straight from a file
+    blank = '<script type="application/json" id="plan">null</script>'
+    write(folder / "index.html", PAGE.read_text(encoding="utf-8").replace(
+        blank, blank.replace("null", text.replace("<", "\\u003c")), 1))
     now = {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.rglob("*") if p.is_file()}
     before = json.loads(record.read_text(encoding="utf-8")) if record.exists() else {}
     return folder, sorted(f for f, h in now.items() if before.get(f) != h), sorted(set(before) - set(now))
@@ -121,7 +125,7 @@ def published(store: Store, slug: str) -> None:
 def contact_sheet(store: Store, project: Project) -> Path:
     """All key frames in one picture, so they can be checked cheaply before publishing."""
     folder = store.path / "out" / "diagram"
-    data = json.loads((folder / "view.json").read_text(encoding="utf-8"))
+    data = json.loads((store.path / "cache" / "view.json").read_text(encoding="utf-8"))
     pictures = [folder / k["image"] for s in data["sections"] for k in s["key_frames"] if k["image"] and k["image"].endswith(".jpg")]
     if not pictures:
         raise StoreError("There are no footage key frames to show.")

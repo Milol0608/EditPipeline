@@ -165,7 +165,7 @@ If `old` no longer matches because something else changed first, the suggestion 
 
 It follows the reference page: numbered flow, detail panel, overhead camera plan, effect cards and four key frames per section. The CapCut-style edit timeline sits below the detail panel.
 
-- `vp` writes `index.html`, `project-view.json`, key-frame images and waveform data to a folder. Claude publishes them from disk, and later only the changed files.
+- `vp` writes `index.html`, with the plan and waveforms inside it, and the key-frame images to a folder. It also opens straight from that folder. Claude publishes them from disk, and later only the changed files.
 - The artifact's database stores **suggestions only**. If it is lost, the plan is unaffected.
 - Pending edits show immediately, marked "suggested".
 - You say "sync" in chat to bring edits in. The page can't wake Claude by itself; a comment addressed to Claude can.

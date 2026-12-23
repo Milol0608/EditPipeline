@@ -13,6 +13,7 @@
 body{margin:0;background:var(--ink);color:var(--text);font:400 16px/1.55 var(--body);padding:24px 20px 96px;overflow-x:clip}
 h1,h2,h3,p{margin:0}button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
 .wrap{max-width:1240px;margin:0 auto;display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
 small,.small{font-size:13px;color:var(--muted)}.mono{font-family:var(--mono);font-size:13px}
 .head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:18px}
@@ -76,8 +77,8 @@ textarea{resize:vertical;min-height:68px}.two{display:grid;grid-template-columns
 </head>
 <body>
 <div class="wrap">
-<header class="head"><div><h1 id="title">Loading the plan</h1><p id="brief"></p></div><div class="facts" id="facts"></div></header>
-<div id="app" hidden style="display:contents">
+<header class="head"><div><h1 id="title">Empty diagram template</h1><p id="brief">This file is the blank page every diagram is made from. Ask Claude to build the diagram for a project, then open that one.</p></div><div class="facts" id="facts"></div></header>
+<div id="app" class="wrap" hidden>
 <div class="main">
   <nav aria-label="Sections"><ol class="flow" id="flow"></ol></nav>
   <section class="detail" id="detail" aria-label="Selected section"></section>
@@ -94,6 +95,7 @@ textarea{resize:vertical;min-height:68px}.two{display:grid;grid-template-columns
 </div>
 </div>
 <div class="bar" id="bar" hidden><span id="barcount"></span><button class="btn" id="send">Save suggestions</button><button class="btn" id="drop">Discard</button></div>
+<script type="application/json" id="plan">null</script>
 <script>
 {
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -227,7 +229,7 @@ $('drop').addEventListener('click',()=>{edits={};keep();draw()});
 addEventListener('resize',()=>V&&timeline());
 
 (async()=>{
-  try{V=await(await fetch('view.json')).json()}catch{$('title').textContent='The plan couldn’t be loaded';return}
+  V=JSON.parse($('plan').textContent);if(!V)return;
   document.title=V.title;$('title').textContent=V.title;$('brief').textContent=V.brief;$('app').hidden=false;
   try{const d=JSON.parse(localStorage.getItem('draft-'+V.name));if(d?.version===V.version)edits=d.edits}catch{}
   draw();showAsks();
