@@ -17,7 +17,7 @@ function Install-Tool($Command, $Package) {
 
 Install-Tool 'uv' 'astral-sh.uv'
 Install-Tool 'ffmpeg' 'Gyan.FFmpeg'
-uv sync
+uv sync --all-extras
 if ($LASTEXITCODE -ne 0) { throw 'Installing the Python packages failed.' }
 uv run vp doctor
 exit $LASTEXITCODE

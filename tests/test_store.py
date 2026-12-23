@@ -8,11 +8,6 @@ from vp.schema import Project
 from vp.store import Store, StoreError
 
 
-@pytest.fixture(autouse=True)
-def projects(tmp_path, monkeypatch):
-    monkeypatch.setenv("EDITPIPELINE_HOME", str(tmp_path / "projects"))
-
-
 def plan(title="Opening", end=4.0, **extra):
     frames = [{"id": f"k{n}", "slot": n, "caption": f"Frame {n}", "origin": "footage"} for n in (1, 2, 3, 4)]
     return {

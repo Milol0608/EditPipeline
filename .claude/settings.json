@@ -7,12 +7,23 @@
           {
             "type": "command",
             "command": "uv",
-            "args": ["run", "--no-project", "python", "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py"],
+            "args": [
+              "run",
+              "--no-project",
+              "python",
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py"
+            ],
             "timeout": 30,
             "onFailure": "block"
           }
         ]
       }
+    ]
+  },
+  "permissions": {
+    "ask": [
+      "Bash(uv run vp paid approve *)",
+      "PowerShell(uv run vp paid approve *)"
     ]
   }
 }

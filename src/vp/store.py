@@ -22,7 +22,7 @@ def home() -> Path:
     return Path(custom) if custom else Path.home() / "Videos" / "EditPipeline"
 
 
-def _write(path: Path, text: str) -> None:
+def write(path: Path, text: str) -> None:
     """Write beside the target, then rename, so a crash leaves no half file."""
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(text, encoding="utf-8", newline="\n")
@@ -42,14 +42,16 @@ class Store:
         self.current = self.path / "project.json"
         self.pending = self.path / "pending.json"
 
-    def create(self, title: str, brief: str, format: str, language: str, seconds: float | None) -> Project:
+    def create(self, title: str, brief: str, format: str, language: str, seconds: float | None,
+               shape: str | None = None) -> Project:
         if self.path.exists():
             raise StoreError(f"A project named '{self.name}' already exists at {self.path}")
         project = Project(title=title, brief=brief, format=format, language=language,
+                          shape=shape or ("vertical" if format == "short" else "wide"),
                           target_seconds=seconds or DEFAULT_SECONDS[format])
-        for folder in ("versions", "media", "cache", "out"):
+        for folder in ("versions", "media", "cache", "out", "analysis"):
             (self.path / folder).mkdir(parents=True)
-        self._save(project, "created")
+        self.save(project, "created")
         return project
 
     def load(self) -> Project:
@@ -64,24 +66,29 @@ class Store:
         return int(self.versions()[-1].stem)
 
     def propose(self, file: Path) -> tuple[Project, Project]:
+        return self.suggest(Project.model_validate_json(file.read_text(encoding="utf-8")))
+
+    def suggest(self, after: Project) -> tuple[Project, Project]:
         before = self.load()
-        after = Project.model_validate_json(file.read_text(encoding="utf-8"))
-        _write(self.pending, json.dumps(
+        write(self.pending, json.dumps(
             {"base_version": self.version(), "project": after.model_dump(mode="json")}, indent=2) + "\n")
         return before, after
+
+    def waiting(self) -> Project:
+        return Project.model_validate(self._pending()["project"])
 
     def approve(self) -> Project:
         data = self._pending()
         if data["base_version"] != self.version():
             raise StoreError("The plan changed after this suggestion was made. Suggest it again.")
         project = Project.model_validate(data["project"])
-        self._save(project, "approved")
+        self.save(project, "approved")
         self.pending.unlink()
         return project
 
     def reject(self) -> None:
         self._pending()
-        self._log("rejected", self.version())
+        self.record("rejected", self.version())
         self.pending.unlink()
 
     def undo(self) -> Project:
@@ -94,7 +101,7 @@ class Store:
             raise StoreError("There is nothing earlier to go back to.")
         earlier = self.path / "versions" / f"{source - 1:04}.json"
         project = Project.model_validate_json(earlier.read_text(encoding="utf-8"))
-        self._save(project, "undone", restored=source - 1)
+        self.save(project, "undone", restored=source - 1)
         return project
 
     def log(self) -> list[dict]:
@@ -106,13 +113,13 @@ class Store:
             raise StoreError("There is no suggested change waiting.")
         return json.loads(self.pending.read_text(encoding="utf-8"))
 
-    def _save(self, project: Project, action: str, **extra) -> None:
+    def save(self, project: Project, action: str, **extra) -> None:
         number = self.version() + 1 if self.versions() else 1
-        _write(self.path / "versions" / f"{number:04}.json", _dump(project))
-        self._log(action, number, **extra)
-        _write(self.current, _dump(project))
+        write(self.path / "versions" / f"{number:04}.json", _dump(project))
+        self.record(action, number, **extra)
+        write(self.current, _dump(project))
 
-    def _log(self, action: str, version: int, **extra) -> None:
+    def record(self, action: str, version: int, **extra) -> None:
         entry = {"at": datetime.now(UTC).isoformat(timespec="seconds"), "action": action, "version": version, **extra}
         with (self.path / "changes.jsonl").open("a", encoding="utf-8", newline="\n") as file:
             file.write(json.dumps(entry) + "\n")

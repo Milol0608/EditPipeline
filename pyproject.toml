@@ -5,6 +5,11 @@ description = "Turns a prompt and footage into an editable video plan, then a fi
 requires-python = ">=3.13,<3.14"
 dependencies = ["pydantic>=2.12"]
 
+[project.optional-dependencies]
+graphics = ["playwright>=1.60"]
+voice = ["kokoro-onnx>=0.6.1"]
+speech = ["faster-whisper>=1.2.1"]
+
 [project.scripts]
 vp = "vp.cli:main"
 

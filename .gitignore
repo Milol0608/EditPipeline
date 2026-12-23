@@ -27,3 +27,7 @@ dist/
 *.egg-info/
 pending.json
 ledger.jsonl
+sent-*
+approvals.json
+artifact.json
+analysis/

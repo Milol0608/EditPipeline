@@ -20,3 +20,4 @@ Accepted by the project owner on 2026-12-22, except where marked. A changed deci
 | [014](ADR-014-run-anywhere.md) | GitHub holds code and plans, cloud storage holds media, any computer does the work | Superseded by 016 |
 | [015](ADR-015-shared-approval-and-spend-record.md) | Approvals and spending are recorded in the projects repo and locked to one computer at a time | Superseded by 016 |
 | [016](ADR-016-one-public-repo-local-videos.md) | One public repo with everything in it; videos stay on each computer | Accepted |
+| [017](ADR-017-as-built.md) | Simplifications made while building | Proposed |

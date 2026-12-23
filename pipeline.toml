@@ -1,0 +1,16 @@
+# The stages, in order. `vp next` reports the first one with something to do.
+# Each is a function that takes a Context and returns what to do, or None when it has nothing.
+# To add your own, write one in any importable module and list it as "module:function".
+stages = [
+  "vp.stages:pending",
+  "vp.stages:footage",
+  "vp.stages:analyse",
+  "vp.stages:plan",
+  "vp.stages:diagram",
+  "vp.stages:make",
+  "vp.stages:voice",
+  "vp.stages:music",
+  "vp.stages:rough",
+  "vp.stages:sections",
+  "vp.stages:final",
+]

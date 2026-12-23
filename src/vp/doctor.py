@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+from importlib.util import find_spec
 
 FILTERS = ["ass", "drawtext", "loudnorm", "scdet", "sidechaincompress", "vidstabtransform", "xfade", "zoompan"]
 
@@ -23,4 +24,7 @@ def check() -> list[tuple[bool, str]]:
                  if len(line.split()) > 2}
         missing = [f for f in FILTERS if f not in names]
         results.append((not missing, "FFmpeg filters" + (f" missing: {', '.join(missing)}" if missing else "")))
+    for package, what in {"playwright": "graphics", "kokoro_onnx": "voice", "faster_whisper": "speech"}.items():
+        found = find_spec(package) is not None
+        results.append((found, f"{what} package" + ("" if found else " missing, run setup again")))
     return results

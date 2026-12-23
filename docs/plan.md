@@ -6,6 +6,20 @@ Labels: **Known** = checked on the development PC, in a live tool response, or i
 
 Decisions are recorded in [adr/](adr/README.md) and only summarised here.
 
+## Status on 2026-12-23
+
+All milestones have code. Where the build differs from this plan, [ADR-017](adr/ADR-017-as-built.md) says how; the plan below is otherwise the design it was built from.
+
+| Milestone | State |
+|---|---|
+| M0 Setup | Works. Installing tools on a blank computer, macOS and Linux are untested |
+| M1 Diagram | Works. Suggestions tested by writing to the artifact's database, not by clicking in the online page |
+| M2 Short video | Works, tested on generated clips |
+| M3 Polish | Works: graphics, two caption styles, three shapes. Captions from real speech are untested |
+| M4 Paid tools | The approval rules are tested. No paid request has been made. The Kokoro voice is untested |
+| M5 CapCut | `capcut-cli` accepts the file. Opening it in CapCut is untested |
+| M6 Long videos | A 10-minute rough cut with 200 shots took 87 s; changing one section took 22 s. 45 minutes is untested |
+
 ---
 
 ## 1. Architecture overview
@@ -22,7 +36,7 @@ flowchart TB
   subgraph pc [Your computer, set up from the public repo]
     cli[vp command-line tool<br/>decides what happens next]
     proj[(project.json<br/>source of truth)]
-    state[(state.db<br/>local cache)]
+    state[(ledger.jsonl<br/>approvals and spending)]
     media[(media and cache)]
     ff[FFmpeg]
     local[Local speech and voice]
@@ -76,14 +90,15 @@ Videos/EditPipeline/<project>/     outside the clone, on this computer only
   versions/0001.json    full copy of every approved version
   changes.jsonl         append-only log of approved, rejected and undone changes
   ledger.jsonl          append-only record of approvals, reservations and costs
-  state.db              SQLite: runs, jobs and a copy of the ledger; can be rebuilt
+  approvals.json        which sections were approved, and what was seen
+  analysis/             contact sheets, scene lists, transcripts
   footage.json          originals: name, size, hash (paths are kept per computer)
   media/                generated clips, voice, music, key frames
   cache/                proxies, rendered segments (safe to delete)
   out/                  finals, edit sheet, CapCut export
 ```
 
-`project.json` holds what the video **should be**. `ledger.jsonl` and `state.db` hold what **has happened**. Costs and job status are joined in when the diagram is built, so running a job never creates a new plan version.
+`project.json` holds what the video **should be**. `ledger.jsonl` and `approvals.json` hold what **has happened**. Costs and job status are joined in when the diagram is built, so running a job never creates a new plan version.
 
 ### Schema
 
@@ -110,7 +125,7 @@ Asset       id, kind, path, hash, origin
             licence{status: own | licensed | generated | unclear, note, source}
 ```
 
-Kept in `state.db`, with Approval and Spend also written to `ledger.jsonl`:
+Kept in `ledger.jsonl` and `approvals.json`:
 
 ```
 Run         stage, scope, input_hash, status, attempts, error

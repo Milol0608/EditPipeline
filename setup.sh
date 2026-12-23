@@ -12,5 +12,5 @@ if ! command -v ffmpeg >/dev/null; then
   elif command -v apt-get >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg
   else echo "Install FFmpeg by hand, then run this again."; exit 1; fi
 fi
-uv sync
+uv sync --all-extras
 uv run vp doctor
