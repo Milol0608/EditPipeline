@@ -57,7 +57,7 @@ PRO = """TITLE: T
 LOOK: clean, tint 40, contrast 10
 01 One | 5s
 Shot: [pool 0:10-0:14 x2 at 40,30] Hands | ramp in, whip, glitch, push in 20%
-Shot: [cgi orbit 3s] Station | flash
+Shot: [higgsfield 3s] Station | flash
 Callout: 0.5-2 at 25,75 | NICER / telescope
 Graphic: kinetic 2-4 | Big *words*
 Sound: clip 25%
@@ -72,7 +72,7 @@ def test_clips_cgi_effects_and_callouts():
     assert (clip.source.start, clip.source.end, clip.speed, clip.focus_x, clip.ramp) == (10, 14, 2, 0.4, "in")
     assert clip.fx == ["glitch"] and clip.transition_in.kind == "whip" and clip.camera_effect.amount == 0.2
     assert clip.look.tint == 0.4 and section.audio.clip_volume == 0.25
-    assert cgi.generate.graphic == "orbit.html" and cgi.generate.seconds == 3
+    assert cgi.generate.prompt == "Station" and cgi.generate.graphic is None and cgi.generate.seconds == 3
     assert [(o.graphic, o.start, o.seconds) for o in section.overlays] == [("callout.html", 0.5, 1.5), ("kinetic.html", 2, 2)]
 
 
@@ -101,3 +101,18 @@ def test_glow_keeps_grey_grey(tmp_path):
            "-map", "[v]", "-frames:v", 1, "-pix_fmt", "rgb24", "-f", "rawvideo", out)
     red, green, blue = out.read_bytes()[:3]
     assert max(red, green, blue) - min(red, green, blue) <= 4
+
+
+def test_the_shot_list_says_who_makes_each_shot():
+    from vp.routing import maker, why
+    from vp.skeleton import build
+    from vp.store import StoreError
+    text = PRO.replace("push in 20%\n", "push in 20%\nChange: an armoured glove appears on the hand\n").replace("| flash\n", "| flash\nWhy: nobody filmed this\n")
+    plan, _ = build(text, _with_clip())
+    changed, new = plan.sections[0].shots
+    assert changed.ai_edit.prompt == "an armoured glove appears on the hand" and maker(plan, changed) == "Higgsfield"
+    assert maker(plan, new) == "Higgsfield" and why(plan, new) == "nobody filmed this"
+    plain, _ = build(PRO, _with_clip())
+    assert maker(plain, plain.sections[0].shots[0]) == "Normal editing"
+    with pytest.raises(StoreError, match="only a shot with a clip"):
+        build(PRO.replace("| flash\n", "| flash\nChange: more light\n"), _with_clip())

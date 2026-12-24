@@ -2,7 +2,7 @@
 
 Turns a prompt and footage into a video plan, then a finished video. Design: `docs/plan.md`. Decisions: `docs/adr/`.
 
-When the user describes a video, use the `edit-video` skill.
+When the user describes a video or pastes a structure, use the `edit-video` skill. First give them a shot list in the artifact, and judge each shot: **Higgsfield** for CGI or anything that must appear or change, **normal editing** (FFmpeg or CapCut) for the rest. Never build 3D scenes, models or simulated effects in code (ADR-018).
 
 ## Setup
 Run `uv run vp doctor`. If something is missing, tell the user what the setup script installs (uv, FFmpeg, Python 3.13 and Python packages, a few hundred MB) and ask first. Then run:

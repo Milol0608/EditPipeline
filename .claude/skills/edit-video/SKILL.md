@@ -5,6 +5,17 @@ description: Plan, edit and render a video with EditPipeline. Use when the user 
 
 # Edit a video
 
+**You are the judge of how each shot is made (ADR-018).** The user gives a prompt or a structure; give back a shot list in the artifact before making anything.
+
+| The shot needs | Made with | In the plan |
+| --- | --- | --- |
+| What the footage already shows: cuts, speed, camera moves, colour, transitions, titles, captions, sound | Normal editing (FFmpeg) | `source` |
+| CapCut's own styles or templates | CapCut, by hand | `source` + `manual` |
+| Something added to or changed in the footage: armour on a hand, a creature, a new sky | Higgsfield edit | `source` + `ai_edit` |
+| A shot nobody filmed, or any CGI | Higgsfield, new shot | `generate` |
+
+Write a short `tool_reason` for each shot, and put the price from the free `estimate_` tools in `credits_quote`. **Never build 3D scenes, models or simulated effects in code**, even to save credits. Flat titles and labels are fine. If Higgsfield is unavailable or refuses a shot, say so and ask; don't replace it with something you coded.
+
 Run commands as `uv run vp <command>`. **`vp next <project>` always says what to do next and who does it**: `run` (just run it), `claude` (you), or `user` (stop and ask). Repeat until done. Load only the section you are working on (`vp show <project> --section 5`), not the whole plan.
 
 ## Start
@@ -13,7 +24,7 @@ Run commands as `uv run vp <command>`. **`vp next <project>` always says what to
 3. `vp footage <name> <folder>` (originals are never changed), then `vp analyse <name>`. Read the summaries and look at the contact sheets. For talking footage, offer `vp transcribe <name> <asset>`; say first that its first run downloads a speech model.
 
 ## From a skeleton
-If the user gives a filled-in skeleton (the shape of `skeleton.txt`, with lines like `01 Hook | 3s`), save it word for word and run `vp skeleton <name> <file>`. It needs no planning from you. Then go to "Diagram". If they ask for one to fill in, give them `skeleton.txt` in a code block, adapted to their idea if they mentioned one. For clips, CGI, effects, callouts and built-in music, use the table in `README.md` and the example `examples/space-repair.txt`. Look at the footage before writing clip times, check any fact you put on screen, and look at frames of the rough cut for cropped faces and covered subjects. Add footage when they have it, and replace each planned shot's `generate` with a `source`.
+If the user gives a filled-in skeleton (the shape of `skeleton.txt`, with lines like `01 Hook | 3s`), save it word for word and run `vp skeleton <name> <file>`. It needs no planning from you. Then go to "Diagram". If they ask for one to fill in, give them `skeleton.txt` in a code block, adapted to their idea if they mentioned one. For clips, Higgsfield shots, effects, callouts and built-in music, use the table in `README.md` and the example `examples/space-repair.txt`. Look at the footage before writing clip times, check any fact you put on screen, and look at frames of the rough cut for cropped faces and covered subjects. Add footage when they have it, and replace each planned shot's `generate` with a `source`.
 
 A skeleton can also arrive as a suggestion's text when syncing. On an existing project the command only suggests the change; warn that it replaces all sections, and ask.
 
@@ -33,8 +44,11 @@ A skeleton can also arrive as a suggestion's text when syncing. On an existing p
 ## Make
 8. **Narration:** `vp voice <name>`. `--engine kokoro` is the free voice; it needs `vp voice-setup`, a 354 MB download, so ask first. `--engine windows` is a rough draft voice. Or `vp import` a recording and set `audio.narration_asset_id`.
 9. **Music:** `vp import <name> <file> --licence licensed --note "source and terms"`. Never call music copyright-free unless its terms say so. Leave the licence `unclear` when it is.
-10. **Graphics:** copy `STARTER` from `src/vp/graphics.py` into the project's `media` folder, change it, and add an overlay with `graphic: "<file>.html"`.
-11. **Higgsfield, optional.** Offer the free alternative from `vp routes` first.
+10. **Titles and labels, flat only:** copy `STARTER` from `src/vp/graphics.py` into the project's `media` folder, change it, and add an overlay with `graphic: "<file>.html"`.
+11. **Higgsfield**, for every shot you marked for it.
+    - Trim to only the seconds that change. Start with the cheapest draft, and pay for full quality once the edit is approved.
+    - Avoid well-known characters and logos: requests are refused under its content policy, and copies are a copyright risk. Suggest an original design.
+    - After an edit, compare it with the original for changes nobody asked for, such as faces, text or background.
     - Quote with the matching `estimate_` tool.
     - Save the exact tool arguments to a file: `vp paid prepare <name> --tool <tool> --arguments <file> --credits <quote> --what "..." --shot <id>`.
     - Show the user each item, its price and the total. Only after a clear yes: `vp paid approve <name> <request>`.

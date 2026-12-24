@@ -1,4 +1,4 @@
-"""Picks a tool for each shot. Free local tools win whenever they can do the job. See plan section 4."""
+"""Says how each shot is made: normal editing, or Higgsfield for anything that must appear or change. See ADR-018."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ class Route:
 
 def route(shot: Shot, higgsfield: bool = True) -> Route:
     if shot.generate and shot.generate.graphic and not shot.generate.asset_id:
-        return Route("graphics", "CGI drawn in code, free and local", True)
+        return Route("graphics", "scene drawn in code, from an older plan", True)
     if shot.generate:
         if shot.generate.asset_id:
             return Route("ffmpeg", "the new shot is already made", True)
@@ -33,6 +33,23 @@ def route(shot: Shot, higgsfield: bool = True) -> Route:
     if shot.manual:
         return Route("by hand", shot.manual, True, "the FFmpeg version is used until then")
     return Route("ffmpeg", "cuts, moves, looks and text are free and local", True)
+
+
+def maker(project: Project, shot: Shot) -> str:
+    """Who makes the shot, in the words used in the shot list."""
+    if (shot.generate and shot.generate.graphic) or (shot.source and project.asset(shot.source.asset_id).code_made):
+        return "Made in code"
+    if shot.generate or shot.ai_edit or project.asset(shot.source.asset_id).ai_made:
+        return "Higgsfield"
+    return "CapCut" if shot.manual else "Normal editing"
+
+
+def why(project: Project, shot: Shot) -> str:
+    if shot.tool_reason:
+        return shot.tool_reason
+    return {"Higgsfield": "Changes what is in the footage" if shot.ai_edit else "Doesn't exist in the footage",
+            "Made in code": "Older method. Higgsfield would make this now", "CapCut": shot.manual,
+            "Normal editing": "The footage already shows it"}[maker(project, shot)]
 
 
 def routes(project: Project, higgsfield: bool = True) -> dict[str, Route]:

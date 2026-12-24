@@ -58,7 +58,7 @@ class Source(Model):
 class Generate(Model):
     """A shot that doesn't exist yet. `asset_id` is filled in once it is made.
 
-    A `graphic` is drawn in code on this computer (CGI), so it needs nothing else.
+    `graphic` is only for plans older than ADR-018, which could draw scenes in code.
     """
     prompt: str
     graphic: Graphic | None = None
@@ -92,6 +92,8 @@ class Shot(Model):
     fx: list[Literal["glitch", "flash", "glow", "grain", "vignette"]] = []
     effects: list[str] = []
     manual: str = ""
+    tool_reason: str = ""                             # why this shot goes to Higgsfield or to normal editing
+    credits_quote: float = Field(default=0, ge=0)     # from an estimate tool, shown in the shot list
 
     @model_validator(mode="after")
     def _one_origin(self) -> Shot:
@@ -223,6 +225,7 @@ class Asset(Model):
     fps: float = 0
     has_audio: bool = False
     ai_made: bool = False
+    code_made: bool = False           # effects written in code before ADR-018; new plans never use this
     licence: Literal["own", "licensed", "generated", "unclear"] = "unclear"
     licence_note: str = ""
 

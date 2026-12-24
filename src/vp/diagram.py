@@ -11,7 +11,7 @@ from pathlib import Path
 from . import ff, paid
 from .approvals import approved
 from .footage import locate
-from .routing import routes
+from .routing import maker, routes, why
 from .schema import SIZES, Project
 from .store import Store, StoreError, write
 from .timeline import picture, place, spans
@@ -71,7 +71,8 @@ def view(store: Store, project: Project, frames: Path) -> dict:
                 heard = peaks(locate(store, asset_id), a, b - a)
             made.append(shot.model_dump(mode="json") | {
                 "at": at.start / fps, "seconds": at.frames / fps, "tool": tools[shot.id].tool, "reason": tools[shot.id].reason,
-                "ready": tools[shot.id].ready, "peaks": heard, "file": project.asset(asset_id).name if asset_id else f"CGI: {shot.generate.graphic}" if shot.generate.graphic else None,
+                "ready": tools[shot.id].ready, "maker": maker(project, shot), "maker_why": why(project, shot),
+                "peaks": heard, "file": project.asset(asset_id).name if asset_id else shot.generate.prompt if shot.generate.graphic else None,
                 "available": project.asset(shot.source.asset_id).seconds if shot.source else None,
                 "thumb": _still(store, project, asset_id, (a + b) / 2, 200, frames) if asset_id
                 else _from_rough(store, number, at.start / fps - begin + at.frames / fps / 2, 200, frames)})

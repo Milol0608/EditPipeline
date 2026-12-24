@@ -8,7 +8,7 @@ Accepted by the project owner on 2026-12-22, except where marked. A changed deci
 | [002](ADR-002-orchestration.md) | A Python tool controls the order of work; Claude does judgement tasks | Accepted |
 | [003](ADR-003-diagram-edits.md) | Every edit is a suggestion that you approve into a new version | Accepted |
 | [004](ADR-004-editor-step.md) | FFmpeg makes the final; CapCut is an optional export | Accepted |
-| [005](ADR-005-higgsfield-optional.md) | Higgsfield is an optional adapter, reached through MCP first | Accepted |
+| [005](ADR-005-higgsfield-optional.md) | Higgsfield is an optional adapter, reached through MCP first | Superseded by 018 |
 | [006](ADR-006-key-frame-sources.md) | Key frames come from footage, then drawings, then paid images | Accepted |
 | [007](ADR-007-cost-control.md) | Exact approvals, a hard cap, and a guard that blocks by default | Accepted |
 | [008](ADR-008-pluggable-stages.md) | Stages share one interface and are listed in a config file | Accepted |
@@ -21,3 +21,4 @@ Accepted by the project owner on 2026-12-22, except where marked. A changed deci
 | [015](ADR-015-shared-approval-and-spend-record.md) | Approvals and spending are recorded in the projects repo and locked to one computer at a time | Superseded by 016 |
 | [016](ADR-016-one-public-repo-local-videos.md) | One public repo with everything in it; videos stay on each computer | Accepted |
 | [017](ADR-017-as-built.md) | Simplifications made while building | Proposed |
+| [018](ADR-018-shot-list-first-higgsfield-for-cgi.md) | The shot list comes first; Higgsfield makes the CGI, normal editing does the rest | Accepted |

@@ -10,7 +10,7 @@ from .store import StoreError
 HEAD = re.compile(r"^(\d{1,3})[.):]?\s+(.+?)\s*\|\s*(.+)$")
 FIELD = re.compile(r"^([A-Za-z][A-Za-z0-9 ]{0,14}?)\s*:\s*(.*)$")
 TOP = {"title", "about", "format", "shape", "length", "language", "look", "captions", "music", "footage"}
-INSIDE = {"goal", "shot", "callout", "graphic", "narration", "title", "sound", "leave out", "notes", "chapter", "kf1", "kf2", "kf3", "kf4"}
+INSIDE = {"goal", "shot", "change", "why", "callout", "graphic", "narration", "title", "sound", "leave out", "notes", "chapter", "kf1", "kf2", "kf3", "kf4"}
 MOVES = {"still": "none", "none": "none", "push in": "push_in", "zoom in": "push_in", "pull out": "pull_out",
          "zoom out": "pull_out", "punch": "punch", "pan left": "pan_left", "pan right": "pan_right", "pan up": "pan_up",
          "pan down": "pan_down", "shake": "shake", "handheld": "handheld"}
@@ -18,7 +18,7 @@ FX = {k: k for k in ("glitch", "flash", "glow", "grain", "vignette")}
 RAMPS = {"ramp in": "in", "ramp out": "out"}
 JOINS = {"dissolve": "dissolve", "fade black": "black", "fade white": "white", "whip": "whip", "slide": "slide", "zoom": "zoom"}
 CLIP = re.compile(r"^\[\s*(.+?)\s+([\d:.]+)\s*-\s*([\d:.]+)(?:\s+x([\d.]+))?(?:\s+at\s+(\d+),\s*(\d+))?\s*\]\s*(.*)$")
-CGI = re.compile(r"^\[\s*cgi\s+([\w-]+)(?:\.html)?\s+([\d.]+)s?\s*\]\s*(.*)$", re.I)
+HIGGSFIELD = re.compile(r"^\[\s*higgsfield\s+([\d.]+)s?\s*\]\s*(.+)$", re.I)
 SPAN = re.compile(r"^([\d:.]+)\s*-\s*([\d:.]+)(?:\s+at\s+(\d+),\s*(\d+))?\s*\|\s*(.+)$")
 LANGUAGES = {"english": "en", "en": "en", "spanish": "es-419", "español": "es-419", "es": "es-419", "es-419": "es-419"}
 
@@ -107,8 +107,8 @@ def _style(text: str, where: str) -> dict:
 def _planned(value: str, where: str, assets: dict[str, dict]) -> dict:
     words, _, style = value.rpartition("|") if "|" in value else (value, "", "")
     words, look = words.strip(), _style(style, where)
-    if match := CGI.match(words):
-        return look | {"generate": {"prompt": match[3] or match[1], "graphic": f"{match[1]}.html", "seconds": float(match[2])}}
+    if match := HIGGSFIELD.match(words):
+        return look | {"generate": {"prompt": match[2], "seconds": float(match[1])}}
     if match := CLIP.match(words):
         name, start, end, speed, x, y, says = match.groups()
         asset = assets.get(name.lower()) or assets.get(name.lower().rsplit(".", 1)[0])
@@ -135,6 +135,19 @@ def _grade(text: str) -> dict:
 def _section(number: int, item: dict, assets: dict[str, dict], grade: dict) -> dict:
     key, values = f"s{number:02}", {name: [v for n, v, _ in item["fields"] if n == name and v] for name in INSIDE}
     shots = [_planned(value, where, assets) for name, value, where in item["fields"] if name == "shot" and value]
+    count = 0
+    for name, value, where in item["fields"]:
+        if name == "shot" and value:
+            count += 1
+        elif name in ("change", "why") and value:
+            if not count:
+                raise StoreError(f"{where}: put this under the shot it belongs to.")
+            if name == "why":
+                shots[count - 1]["tool_reason"] = value
+            elif "source" not in shots[count - 1]:
+                raise StoreError(f"{where}: only a shot with a clip can be changed. Describe a new shot in its Shot line.")
+            else:
+                shots[count - 1]["ai_edit"] = {"prompt": value}
     shots = shots or [{"generate": {"prompt": item["title"]}}]
     known = sum(_length(s) or 0 for s in shots)
     open_ended = [s for s in shots if _length(s) is None]

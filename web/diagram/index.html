@@ -73,17 +73,24 @@ textarea{resize:vertical;min-height:68px}.two{display:grid;grid-template-columns
 .pan_up{animation:pan_up 4s ease-in-out infinite alternate}.pan_down{animation:pan_up 4s ease-in-out infinite alternate-reverse}
 .shake{animation:shake .3s linear infinite}.handheld{animation:shake 5s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.sl{margin:0 0 28px}.slhead{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin-bottom:10px}.slwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.sl table{width:100%;min-width:760px;border-collapse:collapse;font-size:15px}.sl th{text-align:left;font-size:13px;font-weight:600;color:var(--dim);padding:10px 12px}.sl td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:middle}
+.sl tbody tr{cursor:pointer}.sl tbody tr:hover{background:#ffffff08}.sl tr[aria-current=true]{background:#f0a63a1c}
+.slgo{display:flex;gap:12px;align-items:center;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;white-space:nowrap}.slgo img{width:34px;height:46px;object-fit:cover;border-radius:4px}.slgo small{display:block;color:var(--dim)}
+.maker{display:inline-block;white-space:nowrap;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--line)}.maker.hf{background:#534ab7;border-color:#534ab7;color:#fff}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="head"><div><h1 id="title">Empty diagram template</h1><p id="brief">This file is the blank page every diagram is made from. Ask Claude to build the diagram for a project, then open that one.</p></div><div class="facts" id="facts"></div></header>
 <div id="app" class="wrap" hidden>
+<section class="sl" aria-labelledby="slh"><div class="slhead"><h2 id="slh" style="font:800 24px/1.15 var(--display)">Shot list</h2><p class="small" id="slsum"></p></div>
+<div class="slwrap"><table><thead><tr><th>#</th><th>Section</th><th>What we see</th><th>Made with</th><th>Why</th></tr></thead><tbody id="slrows"></tbody></table></div></section>
 <div class="main">
   <nav aria-label="Sections"><ol class="flow" id="flow"></ol></nav>
   <section class="detail" id="detail" aria-label="Selected section"></section>
 </div>
-<section aria-labelledby="tlh"><h2 id="tlh" style="font:800 24px/1.15 var(--display);margin-bottom:12px">Edit timeline</h2>
+<section aria-labelledby="tlh" id="tlsec"><h2 id="tlh" style="font:800 24px/1.15 var(--display);margin-bottom:12px">Edit timeline</h2>
   <div class="tl"><div class="tlbar"><span class="mono" id="now"></span><label for="zoom">Zoom <input id="zoom" type="range" min="0" max="100" value="0"></label></div>
   <div class="tlgrid"><div class="names" id="names"></div><div class="scroller" id="scroller"><div class="track" id="track"></div></div></div></div>
   <p class="small" style="margin-top:8px">Select a block to open its shot. Drag the ends of the selected clip to change its length.</p>
@@ -118,7 +125,14 @@ function bar(){const n=Object.keys(edits).length;$('bar').hidden=!n;$('barcount'
 const shotSeconds=s=>(s.source?val(s,'source.end')-val(s,'source.start'):val(s,'generate.seconds'))/val(s,'speed')+s.hold_end;
 function layout(){let t=0;for(const s of V.sections){s.t=t;for(const h of s.shots){h.t=t;h.len=Math.max(.04,shotSeconds(h));t+=h.len}s.len=t-s.t}V.total=t}
 
+const making=h=>h.maker+(h.maker==='Higgsfield'?(h.ready?', made':h.credits_quote?', '+h.credits_quote+' credits':', to quote'):'');
+function shotlist(){
+  const all=V.sections.flatMap((s,i)=>s.shots.map((h,j)=>({s,h,i,j}))),count=m=>all.filter(x=>x.h.maker===m).length,todo=all.filter(x=>x.h.maker==='Higgsfield'&&!x.h.ready),sum=todo.reduce((n,x)=>n+x.h.credits_quote,0),open=todo.filter(x=>!x.h.credits_quote).length;
+  $('slsum').textContent=[...new Set(all.map(x=>x.h.maker))].map(m=>`${m}: ${count(m)}`).join(' · ')+(todo.length?` · ${sum} credits quoted`+(open?`, ${open} still to quote`:''):'');
+  $('slrows').innerHTML=all.map(({s,h,i,j},n)=>`<tr data-i="${i}" data-j="${j}" aria-current="${i===cur&&j===sh}"><td class="mono">${n+1}</td><td><button type="button" class="slgo">${h.thumb?`<img src="${esc(h.thumb)}" alt="">`:''}<span><b>${esc(val(s,'title'))}</b><small class="mono">${clock(h.t)}, ${h.len.toFixed(1)}s</small></span></button></td><td>${esc(h.ai_edit?.prompt||(h.generate?val(h,'generate.prompt'):h.effects[0])||h.file||'')}</td><td><span class="maker ${h.maker==='Higgsfield'?'hf':''}">${esc(making(h))}</span></td><td class="small">${esc(h.maker_why)}</td></tr>`).join('');
+}
 function flow(){
+  shotlist();
   let chapter='';
   $('flow').innerHTML=V.sections.map((s,i)=>{
     const c=s.chapter&&s.chapter!==chapter?`<li><h3>${esc(chapter=s.chapter)}</h3></li>`:'';
@@ -146,7 +160,7 @@ function detail(){
   ${has?`<button class="btn" type="button" id="watch">${watch?'Show key frame':'Watch rough cut'}</button>`:''}</div>
   <div style="display:grid;gap:14px"><div class="pills">${s.shots.map((x,i)=>`<button type="button" class="pill" data-shot="${i}" aria-pressed="${i===sh}">Shot ${i+1}</button>`).join('')}</div>
   <div class="card"><h3>${esc(h.camera_effect.name||(m==='none'?'Still camera':plain(m)))}</h3>
-  ${h.file?`<p>${esc(h.file)}</p><p class="small">Made with ${esc(h.tool)}: ${esc(h.reason)}</p>`:field(h,'generate.prompt','What we see','long')+'<p class="small">Nothing here yet. Give Claude your footage, or have the shot made with Higgsfield.</p>'}
+  ${h.file?`<p>${esc(h.file)}</p><p class="small">${esc(making(h))}: ${esc(h.maker_why)}</p>`:field(h,'generate.prompt','What we see','long')+'<p class="small">Not made yet. Higgsfield makes this once you approve its price, or give Claude footage for it.</p>'}
   ${h.generate?`<div class="two">${field(h,'generate.seconds','Length (s)','number')}</div>`:''}
   ${h.source?`<div class="two">${field(h,'source.start','From (s)','number')}${field(h,'source.end','To (s)','number')}${field(h,'speed','Speed','number')}</div>`:''}
   <div class="two">${field(h,'camera_effect.move','Camera move',MOVES)}${field(h,'camera_effect.amount','Strength','number')}${field(h,'transition_in.kind','Transition in',JOINS)}</div></div></div></div>
@@ -188,6 +202,7 @@ function go(i,j=0){if(i!==cur)watch=false;cur=i;sh=j;kf=1;flow();detail();timeli
 const words=o=>(val(o,'text')||o.graphic||'Overlay').replaceAll('*',''),extras=h=>[...(h.ramp&&h.ramp!=='none'?['speed ramp']:[]),...(h.fx||[])];
 function find(id){for(const s of V.sections){if(s.id===id)return s;for(const l of[s.shots,s.titles,s.overlays,s.key_frames])for(const x of l)if(x.id===id)return x}}
 
+$('slrows').addEventListener('click',e=>{const r=e.target.closest('tr');if(r){go(+r.dataset.i,+r.dataset.j);playhead(V.sections[cur].shots[sh].t)}});
 $('flow').addEventListener('click',e=>{const b=e.target.closest('.step');if(b){go(+b.dataset.i);playhead(V.sections[cur].t)}});
 $('detail').addEventListener('click',e=>{
   const a=e.target.closest('[data-shot]'),b=e.target.closest('[data-kf]');

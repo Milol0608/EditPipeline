@@ -1,6 +1,6 @@
 # EditPipeline
 
-Describe a video, point to your footage, and Claude plans it section by section, shows you a clickable diagram with an edit timeline, and renders it once you approve.
+Describe a video or paste its structure, and Claude gives you a shot list you can click through and change. It decides which shots need Higgsfield (CGI, or anything that must appear or change) and which are normal editing, shows the price, and makes the video once you approve.
 
 ## Start
 1. Install the [Claude desktop app](https://claude.com/download) and [Git](https://git-scm.com), and sign in to Claude with your own account.
@@ -19,12 +19,14 @@ Prefer to write it yourself? Copy [skeleton.txt](skeleton.txt), change it, and g
 - Sections start with a number, a name and a length: `01 Hook | 3s`
 - Under each: `Goal`, `Shot`, `Narration`, `Title`, `Sound`, `Leave out`, `Notes`, `KF1` to `KF4`. All are optional, and `Shot` can repeat.
 
-For a full example with real clips, CGI and effects, see [examples/space-repair.txt](examples/space-repair.txt). It uses these extras:
+For a full example with real clips, Higgsfield shots and effects, see [examples/space-repair.txt](examples/space-repair.txt). It uses these extras:
 
 | Write | To get |
 | --- | --- |
 | `Shot: [clip 0:10-0:14 x2 at 40,30] What we see` | Part of a clip, at double speed, framed around a point (percent from the left and top) |
-| `Shot: [cgi orbit 4s] What we see` | A CGI scene from `graphics` (`orbit` or `telescope`), drawn on your computer for free |
+| `Shot: [higgsfield 4s] What we see` | A shot Higgsfield creates, after you approve its price |
+| `Change: an armored glove appears on my hand` | Under a clip: Higgsfield changes something in that footage |
+| `Why: nobody filmed this` | Under a shot: the reason shown in the shot list |
 | `\| ramp in, whip, push in 20%` | Effects, separated by commas: a camera move, `ramp in`, `ramp out`, `glitch`, `flash`, `glow`, `grain`, `vignette`, `stabilise`, `ungraded` (skip `LOOK` for a clip that is already finished), and a transition: `whip`, `zoom`, `slide`, `dissolve`, `fade black`, `fade white` |
 | `Graphic: kinetic 0.3-2 at 7,12 \| Big *words*` | Animated title. Stars colour a word |
 | `Callout: 1-3 at 74,46 \| Name / detail` | A label pointing at something |
@@ -43,10 +45,10 @@ For a full example with real clips, CGI and effects, see [examples/space-repair.
 | | |
 |---|---|
 | Cuts, speed, reverse, freeze, camera moves, looks, transitions, stabilising | Free, on your computer |
-| Titles, captions, animated graphics, music mixing, loudness | Free, on your computer |
+| Titles, captions, labels, music mixing, loudness | Free, on your computer |
 | Narration | Free voice (354 MB download), a rough Windows voice, or your own recording |
 | Vertical, wide and square, from seconds to long videos | Yes |
-| New or AI-edited shots, music and voices through Higgsfield | Optional. Quoted, approved one by one, capped at 200 credits per video |
+| CGI, new shots and changes to your footage, plus music and voices, through Higgsfield | Needs a Higgsfield account. Quoted, approved one by one, capped at 200 credits per video |
 | CapCut project | Optional and unofficial. Not yet confirmed in CapCut itself |
 
 See the [plan and what has been tested](docs/plan.md), and the [decisions](docs/adr/README.md).

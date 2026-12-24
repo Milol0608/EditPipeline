@@ -1,6 +1,6 @@
 # ADR-005: How Higgsfield is made optional
 
-**Status:** Accepted (2026-12-22)
+**Status:** Superseded by [ADR-018](ADR-018-shot-list-first-higgsfield-for-cgi.md) (2026-12-23)
 
 ## Context
 The pipeline must work without Higgsfield. It can be reached through MCP (works in this session), a command-line tool (same credits, but a user reports login failing on Windows 11), or a REST API (separate prepaid balance).

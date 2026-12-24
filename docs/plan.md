@@ -1,6 +1,6 @@
 # EditPipeline: full plan
 
-Date: 2026-12-22. Status: outline and timeline style approved; ADRs accepted 2026-12-22. [ADR-016](adr/ADR-016-one-public-repo-local-videos.md) replaces ADR-013 to 015.
+Date: 2026-12-22. Status: outline and timeline style approved; ADRs accepted 2026-12-22. [ADR-016](adr/ADR-016-one-public-repo-local-videos.md) replaces ADR-013 to 015. [ADR-018](adr/ADR-018-shot-list-first-higgsfield-for-cgi.md) puts the shot list first and gives all CGI to Higgsfield.
 
 Labels: **Known** = checked on the development PC, in a live tool response, or in the vendor's documentation. **Reported** = a third party or user says so. **Assumed** = not checked. Sources are in [section 11](#11-sources).
 
@@ -226,23 +226,21 @@ The set lives in `pipeline.toml`. Adding a stage means one Python module and one
 
 ## 4. Routing
 
-Two steps, both in code. You can override any choice, and `chosen_by` records it.
+Claude judges each shot and writes its reason in the shot list ([ADR-018](adr/ADR-018-shot-list-first-higgsfield-for-cgi.md)). You can overrule any choice.
 
-**Step 1: remove tools that can't do it.** Each adapter declares its abilities, limits and whether it is available now.
-
-**Step 2: take the first match.**
+**Take the first match.**
 
 | # | The section needs | Goes to |
 |---|---|---|
 | 1 | A suitable result that already exists | Reuse |
 | 2 | Trim, join, reverse, speed, freeze, zoom, shake, stabilise, colour, blur, simple transition | FFmpeg |
 | 3 | Titles, captions, music mix, ducking | FFmpeg |
-| 4 | Animated graphics, maps, charts, callouts | HTML graphics rendered locally |
-| 5 | Changing what's in real footage | Higgsfield edit |
-| 6 | A shot that doesn't exist | Higgsfield generate |
+| 4 | Flat titles, charts and callouts, never 3D scenes | HTML graphics rendered locally |
+| 5 | Adding to or changing what's in real footage | Higgsfield edit |
+| 6 | A shot that doesn't exist, or any CGI | Higgsfield generate |
 | 7 | CapCut-only looks, or an effect you want to do by hand | CapCut, with an automatic stand-in |
 
-I chose ordered rules over weighted scoring because free tools always win when they can do the job, and each choice has a one-line reason. Scoring can be added if two paid tools ever compete.
+Rules are ordered, not scored, so each choice has a one-line reason. Scoring can be added if two paid tools ever compete.
 
 **When a tool is missing**
 
@@ -363,7 +361,7 @@ Each adapter provides: `abilities`, `available`, `quote`, `submit`, `status`, `f
 - **Known:** Kokoro is Apache-2.0 and needs Python below 3.14. It has 28 English voices but only 3 Spanish ones, with no quality grades. Piper has a public-domain-style (CC0) Spanish voice from Spain; its code is GPL and it has no Latin American voice on its commercially cleared list.
 - **Unknown:** whether either sounds good enough for a final. You decide by listening in milestone 4.
 
-### Higgsfield (optional)
+### Higgsfield (for CGI and changes to footage)
 - **Must do:** quote, upload, generate, edit, make voice and music, download.
 - **Known:** the MCP connection works here and quotes for free. Its command-line tool uses the same credits. Its REST API is a separate product with its own prepaid balance.
 - **Reported:** command-line login fails on Windows 11, and a timed-out request can charge without returning a job ID. That's why version one uses MCP and never resends an unknown job.
