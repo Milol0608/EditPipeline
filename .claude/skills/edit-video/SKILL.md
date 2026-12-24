@@ -12,6 +12,11 @@ Run commands as `uv run vp <command>`. **`vp next <project>` always says what to
 2. `vp list`, then continue that project, or start one: save the brief to a temporary file and run `vp new <name> --title "..." --brief-file <file> --format short|youtube|documentary --language en|es-419 [--seconds 45] [--shape vertical|wide]`. Ask only for what you can't sensibly assume.
 3. `vp footage <name> <folder>` (originals are never changed), then `vp analyse <name>`. Read the summaries and look at the contact sheets. For talking footage, offer `vp transcribe <name> <asset>`; say first that its first run downloads a speech model.
 
+## From a skeleton
+If the user gives a filled-in skeleton (the shape of `skeleton.txt`, with lines like `01 Hook | 3s`), save it word for word and run `vp skeleton <name> <file>`. It needs no planning from you. Then go to "Diagram". If they ask for one to fill in, give them `skeleton.txt` in a code block, adapted to their idea if they mentioned one. Add footage when they have it, and replace each planned shot's `generate` with a `source`.
+
+A skeleton can also arrive as a suggestion's text when syncing. On an existing project the command only suggests the change; warn that it replaces all sections, and ask.
+
 ## Plan
 4. Write the plan as JSON in the project's `cache` folder, starting from `vp show <name> --json`. `vp schema` prints the format. Per section: a goal, shots, things to leave out, a camera plan where useful, and four key frames. For shots that don't exist, draw a simple SVG, `vp import` it, and use it as a `drawn` key frame. Long videos: agree on an outline first, set `chapter`, and add a few sections at a time.
 5. `vp propose <name> <file>`. Show what changes, list your own ideas separately, and ask. Run `vp approve` **only after the user says yes in chat**; otherwise `vp reject`. `vp undo` goes back.

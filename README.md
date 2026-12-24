@@ -13,6 +13,13 @@ Claude checks your computer and asks before installing anything (uv, FFmpeg, Pyt
 
 Your videos and plans stay on your computer, in `Videos/EditPipeline`. They are never added to this repository. The diagram's pictures are stored privately on claude.ai.
 
+## Start from a skeleton
+Prefer to write it yourself? Copy [skeleton.txt](skeleton.txt), change it, and give it to Claude with "make the diagram from this". You can also paste it into the box at the bottom of any diagram and say `sync`. No footage needed yet.
+
+- Sections start with a number, a name and a length: `01 Hook | 3s`
+- Under each: `Goal`, `Shot`, `Narration`, `Title`, `Sound`, `Leave out`, `Notes`, `KF1` to `KF4`. All are optional, and `Shot` can repeat.
+- After a shot, `| push in` sets the camera: still, push in, pull out, punch, pan left, pan right, pan up, pan down, shake or handheld
+
 ## Talking to it
 - `05: darker tone` or `03 KF4: punch in earlier` suggests a change. Nothing changes until you say yes.
 - Edit in the diagram, then say `sync`.

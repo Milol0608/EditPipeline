@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from . import approvals, checks, diagram, export, footage, ops, paid, stages, text, voice
+from . import approvals, checks, diagram, export, footage, ops, paid, skeleton, stages, text, voice
 from .doctor import check
 from .ff import MediaError
 from .render import FINAL, ROUGH, Renderer
@@ -73,6 +73,7 @@ def _parser() -> argparse.ArgumentParser:
     new.add_argument("--language", choices=["en", "es-419"], default="en")
     new.add_argument("--seconds", type=float)
 
+    add("skeleton", "make a plan from a filled-in skeleton.txt").add_argument("file", type=Path)
     add("next", "say what to do next").add_argument("--no-higgsfield", action="store_true")
     show = add("show", "show the plan")
     show.add_argument("--json", action="store_true", help="print the whole plan")
@@ -220,6 +221,20 @@ def _run(args: argparse.Namespace) -> int:
         brief = args.brief_file.read_text(encoding="utf-8").strip()
         store.create(args.title, brief, args.format, args.language, args.seconds, args.shape)
         print(f"Created {store.path}")
+        return 0
+
+    if args.command == "skeleton":
+        existing = store.load() if store.current.exists() else None
+        plan, folder = skeleton.build(args.file.read_text(encoding="utf-8-sig"), existing)
+        if existing:
+            print("Suggested change, not applied yet. It replaces every section, including any footage placed in them:")
+            _changes(*store.suggest(plan))
+        else:
+            store.create(plan.title, plan.brief, plan.format, plan.language, plan.target_seconds, plan.shape)
+            store.save(plan, "from skeleton")
+            _outline(plan)
+        if folder and folder.lower() != "none":
+            print(f"Footage named in the skeleton: {folder}")
         return 0
 
     project = store.load()

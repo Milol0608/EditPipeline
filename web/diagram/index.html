@@ -58,7 +58,7 @@ textarea{resize:vertical;min-height:68px}.two{display:grid;grid-template-columns
 .grip{position:absolute;top:0;bottom:0;width:12px;cursor:ew-resize;touch-action:none;z-index:3;background:#fff3}.grip.l{left:0}.grip.r{right:0}
 .join{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;background:#fff;color:#141414;border-radius:5px;display:grid;place-content:center;font-size:12px;z-index:4;pointer-events:none}
 .head2{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:5;pointer-events:none}
-.ask{display:grid;gap:12px}.ask form{display:flex;gap:10px;flex-wrap:wrap}.ask form input{flex:1 1 260px}
+.ask{display:grid;gap:12px}.ask form{display:flex;gap:10px;flex-wrap:wrap}.ask form textarea{flex:1 1 260px}.ask form .btn{align-self:end}
 .asks{display:grid;gap:8px;list-style:none;padding:0}.asks li{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--amber);color:var(--ink);padding:10px 20px;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;z-index:9}
 .bar[hidden]{display:none}.bar .btn{background:var(--ink);color:var(--text);border-color:var(--ink)}
@@ -86,10 +86,10 @@ textarea{resize:vertical;min-height:68px}.two{display:grid;grid-template-columns
 <section aria-labelledby="tlh"><h2 id="tlh" style="font:800 24px/1.15 var(--display);margin-bottom:12px">Edit timeline</h2>
   <div class="tl"><div class="tlbar"><span class="mono" id="now"></span><label for="zoom">Zoom <input id="zoom" type="range" min="0" max="100" value="0"></label></div>
   <div class="tlgrid"><div class="names" id="names"></div><div class="scroller" id="scroller"><div class="track" id="track"></div></div></div></div>
-  <p class="small" style="margin-top:8px">Select a block to open its shot. Drag the ends of a footage clip to trim it.</p>
+  <p class="small" style="margin-top:8px">Select a block to open its shot. Drag the ends of the selected clip to change its length.</p>
 </section>
 <section class="ask" aria-labelledby="askh"><h2 id="askh" style="font:800 24px/1.15 var(--display)">Suggest a change</h2>
-  <form id="ask"><input id="asktext" aria-label="Your change" placeholder="05: darker tone" maxlength="600" autocomplete="off"><button class="btn go">Add</button></form>
+  <form id="ask"><textarea id="asktext" aria-label="Your change, or a whole skeleton" placeholder="05: darker tone&#10;or paste a filled-in skeleton here" maxlength="60000" rows="3"></textarea><button class="btn go">Add</button></form>
   <ul class="asks" id="asks"></ul><p class="small" id="asknote"></p>
 </section>
 </div>
@@ -115,7 +115,7 @@ function edit(o,f,value){
 }
 function keep(){try{localStorage.setItem('draft-'+V.name,JSON.stringify({version:V.version,edits}))}catch{}}
 function bar(){const n=Object.keys(edits).length;$('bar').hidden=!n;$('barcount').textContent=n+(n===1?' unsaved change':' unsaved changes')}
-const shotSeconds=s=>s.source?(val(s,'source.end')-val(s,'source.start'))/val(s,'speed')+s.hold_end:s.seconds;
+const shotSeconds=s=>(s.source?val(s,'source.end')-val(s,'source.start'):val(s,'generate.seconds'))/val(s,'speed')+s.hold_end;
 function layout(){let t=0;for(const s of V.sections){s.t=t;for(const h of s.shots){h.t=t;h.len=Math.max(.04,shotSeconds(h));t+=h.len}s.len=t-s.t}V.total=t}
 
 function flow(){
@@ -141,15 +141,16 @@ function detail(){
   const motion=m==='none'?'':` class="${m}" style="--z:${z};--m:${((1-1/z)*50).toFixed(1)}%"`;
   $('detail').innerHTML=`
   <div style="display:grid;gap:12px"><h2 style="font:800 26px/1.15 var(--display)">${s.number}. ${esc(val(s,'title'))}</h2>
-  ${field(s,'goal','Goal')}</div>
-  <div class="views"><div style="display:grid;gap:10px"><div class="frame ${V.shape}">${watch&&has?`<video src="previews/${String(s.number).padStart(2,'0')}.mp4" controls playsinline></video>`:still(k.image,k.caption,motion)}</div>
+  <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)">${field(s,'title','Section name')}${field(s,'goal','Goal')}</div></div>
+  <div class="views"><div style="display:grid;gap:10px"><div class="frame ${V.shape}">${watch&&has?`<video src="previews/${String(s.number).padStart(2,'0')}.mp4" controls playsinline></video>`:still(k.image,k.image?k.caption:val(k,'caption'),motion)}</div>
   ${has?`<button class="btn" type="button" id="watch">${watch?'Show key frame':'Watch rough cut'}</button>`:''}</div>
   <div style="display:grid;gap:14px"><div class="pills">${s.shots.map((x,i)=>`<button type="button" class="pill" data-shot="${i}" aria-pressed="${i===sh}">Shot ${i+1}</button>`).join('')}</div>
   <div class="card"><h3>${esc(h.camera_effect.name||(m==='none'?'Still camera':plain(m)))}</h3>
-  <p>${h.file?esc(h.file):'Not made yet: '+esc(h.generate?.prompt)}</p><p class="small">Made with ${esc(h.tool)}: ${esc(h.reason)}</p>
+  ${h.file?`<p>${esc(h.file)}</p><p class="small">Made with ${esc(h.tool)}: ${esc(h.reason)}</p>`:field(h,'generate.prompt','What we see','long')+'<p class="small">Nothing here yet. Give Claude your footage, or have the shot made with Higgsfield.</p>'}
+  ${h.generate?`<div class="two">${field(h,'generate.seconds','Length (s)','number')}</div>`:''}
   ${h.source?`<div class="two">${field(h,'source.start','From (s)','number')}${field(h,'source.end','To (s)','number')}${field(h,'speed','Speed','number')}</div>`:''}
   <div class="two">${field(h,'camera_effect.move','Camera move',MOVES)}${field(h,'camera_effect.amount','Strength','number')}${field(h,'transition_in.kind','Transition in',JOINS)}</div></div></div></div>
-  <div class="kf">${s.key_frames.map((x,i)=>`<figure data-on="${i+1===kf}"><button type="button" data-kf="${i+1}" aria-label="Key frame ${i+1}"><div class="frame ${V.shape}">${still(x.image,x.caption)}</div></button><figcaption><b class="mono">KF${i+1}${x.origin==='footage'?'':', '+x.origin}</b> ${esc(x.caption)}</figcaption></figure>`).join('')}</div>
+  <div class="kf">${s.key_frames.map((x,i)=>`<figure data-on="${i+1===kf}"><button type="button" data-kf="${i+1}" aria-label="Key frame ${i+1}"><div class="frame ${V.shape}">${still(x.image,x.image?x.caption:'No picture yet')}</div></button><figcaption>${field(x,'caption',`KF${i+1}${x.image&&x.origin!=='footage'?', '+x.origin:''}`,'long')}</figcaption></figure>`).join('')}</div>
   <div class="cards"><div class="card"><h3>Why this shot</h3>${['what','how','why'].map(f=>field(h,'camera_effect.'+f,f[0].toUpperCase()+f.slice(1),'long')).join('')}
   ${h.effects.length?`<div><small>Effects</small><ul>${h.effects.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}${h.manual?`<p>By hand: ${esc(h.manual)}</p>`:''}</div>
   <div class="card"><h3>Sound and words</h3>${field(s,'audio.narration','Narration','long')}${field(s,'audio.clip_volume','Clip sound level (0 is silent)','number')}${s.titles.map((t,i)=>field(t,'text','Title '+(i+1))).join('')}</div>
@@ -161,9 +162,9 @@ function timeline(){
   const clip=(a,len,label,c,data='',extra='',cls='')=>`<button type="button" class="clip ${cls}" ${data} title="${esc(label)}, ${clock(a)} to ${clock(a+len)}" style="left:${w(a)}px;width:${w(len)}px;--c:${c}${extra}">`;
   const all=V.sections.flatMap((s,i)=>s.shots.map((h,j)=>({s,h,i,j}))),pick=(i,j=0)=>`data-i="${i}" data-j="${j}" data-on="${i===cur&&j===sh}"`;
   const lanes=[
-   ['Sections',28,V.sections.map((s,i)=>clip(s.t,s.len,s.title,'#3b4744',`data-i="${i}" data-j="0" data-on="${i===cur}"`)+`<span>${String(s.number).padStart(2,'0')} ${esc(s.title)}</span></button>`)],
-   ['Video',60,all.map(({s,h,i,j})=>clip(h.t,h.len,h.file||'Not made yet',h.ready?'#7a2f52':'#8a5a12',pick(i,j),h.thumb?`;background-image:url('${esc(h.thumb)}')`:'',h.ready?'':'todo')
-     +(h.source&&i===cur&&j===sh?`<i class="grip l" data-g="start"></i><i class="grip r" data-g="end"></i>`:'')+`<span>${h.ready?'':'To make'}</span></button>`+(h.t>0&&val(h,'transition_in.kind')!=='cut'?`<i class="join" style="left:${w(h.t)}px" title="${esc(val(h,'transition_in.kind'))}">⋈</i>`:''))],
+   ['Sections',28,V.sections.map((s,i)=>clip(s.t,s.len,s.title,'#3b4744',`data-i="${i}" data-j="0" data-on="${i===cur}"`)+`<span>${String(s.number).padStart(2,'0')} ${esc(val(s,'title'))}</span></button>`)],
+   ['Video',60,all.map(({s,h,i,j})=>clip(h.t,h.len,h.file||val(h,'generate.prompt'),h.ready?'#7a2f52':'#8a5a12',pick(i,j),h.thumb?`;background-image:url('${esc(h.thumb)}')`:'',h.ready?'':'todo')
+     +(h.source&&i===cur&&j===sh?`<i class="grip l" data-g="start"></i><i class="grip r" data-g="end"></i>`:'')+(h.generate&&!h.file&&i===cur&&j===sh?'<i class="grip r" data-g="end"></i>':'')+`<span>${h.ready?'':esc(val(h,'generate.prompt')??'To make')}</span></button>`+(h.t>0&&val(h,'transition_in.kind')!=='cut'?`<i class="join" style="left:${w(h.t)}px" title="${esc(val(h,'transition_in.kind'))}">⋈</i>`:''))],
    ['Overlays',26,V.sections.flatMap((s,i)=>s.overlays.map(o=>clip(s.t+o.start,o.seconds,o.graphic||'Overlay','#99543a',pick(i))+`<span>${esc(o.graphic||'Overlay')}</span></button>`))],
    ['Text',26,V.sections.flatMap((s,i)=>s.titles.map(o=>clip(s.t+o.start,o.seconds,o.text,'#5e5e5e',pick(i))+`<span>${esc(val(o,'text'))}</span></button>`))],
    ['Clip sound',34,all.filter(x=>x.h.peaks&&val(x.s,'audio.clip_volume')>0).map(({s,h,i,j})=>clip(h.t,h.len,'Clip sound','#0f6e66',pick(i,j))+wave(h.peaks)+'</button>')],
@@ -184,7 +185,7 @@ function facts(){
 }
 function draw(){layout();facts();flow();detail();timeline();bar()}
 function go(i,j=0){if(i!==cur)watch=false;cur=i;sh=j;kf=1;flow();detail();timeline()}
-function find(id){for(const s of V.sections){if(s.id===id)return s;for(const l of[s.shots,s.titles])for(const x of l)if(x.id===id)return x}}
+function find(id){for(const s of V.sections){if(s.id===id)return s;for(const l of[s.shots,s.titles,s.key_frames])for(const x of l)if(x.id===id)return x}}
 
 $('flow').addEventListener('click',e=>{const b=e.target.closest('.step');if(b){go(+b.dataset.i);playhead(V.sections[cur].t)}});
 $('detail').addEventListener('click',e=>{
@@ -194,23 +195,24 @@ $('detail').addEventListener('change',e=>{
   const x=e.target;if(!x.dataset.f)return;const o=find(x.dataset.id),f=x.dataset.f;let v=x.value;
   if(x.type==='number'){v=parseFloat(v);if(!isFinite(v)||v<0){x.value=val(o,f);return}
     if(f==='source.start')v=Math.min(v,val(o,'source.end')-.1);if(f==='source.end')v=Math.min(Math.max(v,val(o,'source.start')+.1),o.available||v);
-    if(f==='speed')v=Math.min(Math.max(v,.1),20);if(f==='camera_effect.amount')v=Math.min(Math.max(v,.01),.6);if(f==='audio.clip_volume')v=Math.min(v,4)}
+    if(f==='generate.seconds')v=Math.min(Math.max(v,.2),30);if(f==='speed')v=Math.min(Math.max(v,.1),20);if(f==='camera_effect.amount')v=Math.min(Math.max(v,.01),.6);if(f==='audio.clip_volume')v=Math.min(v,4)}
   edit(o,f,v);const id=x.id;layout();facts();flow();timeline();setTimeout(()=>{const on=document.activeElement?.id;detail();if(on&&$(on))$(on).focus()},0)});
 $('zoom').addEventListener('input',e=>{scale=+e.target.value;timeline();$('scroller').scrollLeft=head*V.px-$('scroller').clientWidth/2});
 let drag=null;
 $('track').addEventListener('pointerdown',e=>{
   if(e.target.closest('#ruler')){playhead((e.clientX-$('track').getBoundingClientRect().left)/V.px);return}
   const g=e.target.closest('.grip');if(!g)return;e.preventDefault();
-  const h=V.sections[cur].shots[sh];drag={h,side:g.dataset.g,x:e.clientX,from:val(h,'source.'+g.dataset.g),px:V.px};$('track').setPointerCapture(e.pointerId)});
+  const h=V.sections[cur].shots[sh];drag={h,side:g.dataset.g,x:e.clientX,from:h.source?val(h,'source.'+g.dataset.g):val(h,'generate.seconds'),px:V.px};$('track').setPointerCapture(e.pointerId)});
 $('track').addEventListener('pointermove',e=>{
   if(!drag)return;const{h,side,x,from,px}=drag,o=side==='start'?'end':'start';let v=from+(e.clientX-x)/px*val(h,'speed');
+  if(!h.source){drag.moved=true;edit(h,'generate.seconds',+Math.min(Math.max(v,.2),30).toFixed(2));layout();timeline();return}
   v=side==='start'?Math.min(Math.max(0,v),val(h,'source.end')-.1):Math.max(Math.min(v,h.available||v),val(h,'source.start')+.1);
   drag.moved=true;edit(h,'source.'+side,+v.toFixed(2));layout();timeline()});
 const stop=()=>{if(!drag)return;const moved=drag.moved;drag=null;if(moved){draw();stop.skip=true;setTimeout(()=>stop.skip=false,50)}};
 $('track').addEventListener('pointerup',stop);$('track').addEventListener('pointercancel',stop);
 $('track').addEventListener('click',e=>{if(stop.skip)return;const b=e.target.closest('.clip[data-i]');if(b&&!e.target.closest('.grip')){const i=+b.dataset.i,j=+b.dataset.j;go(i,j);playhead(V.sections[i].shots[j].t)}});
 
-const describe=o=>{const x=find(o.id),n=x?.number?x:V.sections.find(s=>s.shots.includes(x)||s.titles.includes(x));return `${n?String(n.number).padStart(2,'0')+': ':''}${plain(o.field.split('.').pop())} from “${String(o.old).slice(0,40)}” to “${String(o.new).slice(0,60)}”`};
+const describe=o=>{const x=find(o.id),n=x?.number?x:V.sections.find(s=>s.shots.includes(x)||s.titles.includes(x)||s.key_frames.includes(x));return `${n?String(n.number).padStart(2,'0')+': ':''}${plain(o.field.split('.').pop())} from “${String(o.old).slice(0,40)}” to “${String(o.new).slice(0,60)}”`};
 async function save(item){
   item={...item,version:V.version,status:'new',at:new Date().toISOString()};
   if(!db){local.push(item);showAsks();return true}
@@ -219,12 +221,13 @@ async function save(item){
 }
 function showAsks(){
   const list=[...asks,...local.map((d,i)=>({id:'l'+i,d,mine:true}))];
-  $('asks').innerHTML=list.map(a=>`<li><span>${esc(a.d.text)}</span><span class="small">${a.d.status==='new'?'waiting':esc(a.d.status)}</span></li>`).join('');
+  $('asks').innerHTML=list.map(a=>`<li><span>${esc(a.d.text.length>160?a.d.text.slice(0,160)+"…":a.d.text)}</span><span class="small">${a.d.status==='new'?'waiting':esc(a.d.status)}</span></li>`).join('');
   $('asknote').innerHTML=db?'Tell Claude “sync” in your chat to review these. Nothing changes until you approve it.':'Saving online isn’t available here. <button class="btn" type="button" id="copy">Copy for Claude</button>';
 }
 $('ask').addEventListener('submit',async e=>{e.preventDefault();const t=$('asktext').value.trim();if(t&&await save({text:t,operations:[]}))$('asktext').value=''});
 $('asknote').addEventListener('click',async e=>{if(e.target.id!=='copy')return;try{await navigator.clipboard.writeText(JSON.stringify(local,null,1));e.target.textContent='Copied'}catch{e.target.textContent='Copying was blocked'}});
 $('send').addEventListener('click',async()=>{const ops=Object.values(edits);if(ops.length&&await save({text:ops.map(describe).join('; ').slice(0,900),operations:ops})){edits={};keep();draw()}});
+$('asktext').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.target.value.includes('\n')){e.preventDefault();$('ask').requestSubmit()}});
 $('drop').addEventListener('click',()=>{edits={};keep();draw()});
 addEventListener('resize',()=>V&&timeline());
 

@@ -1,0 +1,35 @@
+TITLE: My video
+ABOUT: One or two lines on what it is and who it's for
+FORMAT: short
+SHAPE: vertical
+LANGUAGE: English
+LOOK: warm, natural
+CAPTIONS: pop
+MUSIC: calm build, then energetic
+
+01 Hook | 3s
+Goal: Make people stop scrolling
+Shot: The most striking moment of the video | punch
+Title: Your hook line
+
+02 Setup | 7s
+Goal: Show where we are and what is about to happen
+Shot: Wide view of the place | push in
+Shot: Close-up of the main subject | handheld
+Narration: One sentence that sets the scene.
+
+03 Build | 8s
+Goal: Raise the energy step by step
+Shot: First action | pan right
+Shot: Second action, faster | push in
+Leave out: Anything slow or shaky
+
+04 Payoff | 8s
+Goal: Deliver what the hook promised
+Shot: The big moment, held a little longer | shake
+Narration: One sentence that lands the point.
+
+05 Ending | 4s
+Goal: Leave one clear thought or action
+Shot: Final calm shot | pull out
+Title: Follow for more
