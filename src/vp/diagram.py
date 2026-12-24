@@ -56,9 +56,12 @@ def _status(store: Store, project: Project, section, tools: dict, good: set[str]
     return "ready"
 
 
-def view(store: Store, project: Project, frames: Path) -> dict:
+def view(store: Store, project: Project, frames: Path, waiting: bool = False) -> dict:
     tools, good, fps, bounds = routes(project), approved(store, project), project.fps, spans(project)
     shots = {p.shot.id: p for p in place(project)}
+
+    def rough(number: int, at: float, width: int) -> str | None:
+        return None if waiting else _from_rough(store, number, at, width, frames)     # the rough cut shows the approved plan
 
     def section_view(number_section):
         number, section = number_section
@@ -75,10 +78,10 @@ def view(store: Store, project: Project, frames: Path) -> dict:
                 "peaks": heard, "file": project.asset(asset_id).name if asset_id else shot.generate.prompt if shot.generate.graphic else None,
                 "available": project.asset(shot.source.asset_id).seconds if shot.source else None,
                 "thumb": _still(store, project, asset_id, (a + b) / 2, 200, frames) if asset_id
-                else _from_rough(store, number, at.start / fps - begin + at.frames / fps / 2, 200, frames)})
+                else rough(number, at.start / fps - begin + at.frames / fps / 2, 200)})
         keys = [k.model_dump(mode="json") | {
             "image": _still(store, project, k.asset_id, k.at, 420, frames) if k.asset_id
-            else _from_rough(store, number, (end - begin) * (k.slot - 0.5) / 4, 420, frames)}
+            else rough(number, (end - begin) * (k.slot - 0.5) / 4, 420)}
             for k in sorted(section.key_frames, key=lambda k: k.slot)]
         return section.model_dump(mode="json") | {
             "number": number, "at": begin, "length": end - begin, "shots": made, "key_frames": keys,
@@ -94,7 +97,7 @@ def view(store: Store, project: Project, frames: Path) -> dict:
             "at": bounds[cue.from_section][0] / fps, "until": bounds[cue.to_section][1] / fps,
             "file": asset.name if asset else None, "licence": asset.licence if asset else None})
     return {
-        "view": 1, "name": store.name, "version": store.version(), "title": project.title, "brief": project.brief,
+        "view": 1, "name": store.name, "version": store.version(), "waiting": waiting, "title": project.title, "brief": project.brief,
         "format": project.format, "shape": project.shape, "size": SIZES[project.shape], "fps": fps,
         "language": project.language, "seconds": sum(p.frames for p in shots.values()) / fps,
         "target": project.target_seconds, "captions": project.captions.model_dump(mode="json"),
@@ -102,15 +105,15 @@ def view(store: Store, project: Project, frames: Path) -> dict:
         "credits": {"cap": project.credits_cap, "spent": settled, "reserved": reserved}, "previews": []}
 
 
-def build(store: Store, project: Project, previews: bool = False) -> tuple[Path, list[str], list[str]]:
+def build(store: Store, project: Project, previews: bool = False, waiting: bool = False) -> tuple[Path, list[str], list[str]]:
     """Returns the folder, the files that are new or changed since last time, and the ones no longer used."""
     if not project.sections:
         raise StoreError("The plan has no sections yet.")
     folder, record = store.path / "out" / "diagram", store.path / "cache" / "diagram.json"
     shutil.rmtree(folder, ignore_errors=True)
     (folder / "frames").mkdir(parents=True)
-    data = view(store, project, folder / "frames")
-    if previews:
+    data = view(store, project, folder / "frames", waiting)
+    if previews and not waiting:
         for clip in sorted((store.path / "out" / "rough").glob("[0-9]*.mp4")):
             if clip.stat().st_size < LIMIT:
                 (folder / "previews").mkdir(exist_ok=True)

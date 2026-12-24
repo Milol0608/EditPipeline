@@ -33,7 +33,7 @@ A skeleton can also arrive as a suggestion's text when syncing. On an existing p
 5. `vp propose <name> <file>`. Show what changes, list your own ideas separately, and ask. Run `vp approve` **only after the user says yes in chat**; otherwise `vp reject`. `vp undo` goes back.
 
 ## Diagram
-6. `vp diagram <name>`. Look at the key-frame sheet it names, then publish the files it lists as changed, with `publish_files`, from `out/diagram`, keeping their relative paths. First time: title it after the project, then declare the capability `{"db": {}}`, then `vp published <name> <slug>`. Later: republish to the same slug, then `vp published` again.
+6. `vp diagram <name> --waiting` shows a change the user hasn't approved yet: use it to give them the shot list first. After they approve, run it without `--waiting`. Look at the key-frame sheet it names, then publish the files it lists as changed, with `publish_files`, from `out/diagram`, keeping their relative paths. First time: title it after the project, then declare the capability `{"db": {}}`, then `vp published <name> <slug>`. Later: republish to the same slug, then `vp published` again.
    - It is private to the user, but its pictures are stored on claude.ai. Use `--previews` only if the user agrees to upload rough-cut video.
    - If publishing says it can't read the file, the session has no access to the projects folder. Ask for access to that folder only (`request_directory` in the desktop app, `/add-dir` in the terminal), then try again.
    - If publishing isn't available, open `out/diagram/index.html` in the project folder instead. Never open `web/diagram/index.html`, which is the empty template.

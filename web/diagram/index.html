@@ -195,7 +195,7 @@ function timeline(){
 function playhead(t){head=Math.min(Math.max(t,0),V.total);$('head2').style.left=head*V.px+'px';$('now').textContent=clock(head)+' / '+clock(V.total)}
 function facts(){
   const c=V.credits,row=(a,b)=>`<div><small>${a}</small><strong>${esc(b)}</strong></div>`;
-  $('facts').innerHTML=row('Length',clock(V.total)+' of '+clock(V.target))+row('Format',V.size.join('×')+', '+V.fps+' fps')+row('Sections',V.sections.length)+row('Credits',(c.spent+c.reserved)+' of '+c.cap)+row('Version',V.version);
+  $('facts').innerHTML=row('Length',clock(V.total)+' of '+clock(V.target))+row('Format',V.size.join('×')+', '+V.fps+' fps')+row('Sections',V.sections.length)+row('Credits',(c.spent+c.reserved)+' of '+c.cap)+row(V.waiting?'Status':'Version',V.waiting?'Waiting for your yes':V.version);
 }
 function draw(){layout();facts();flow();detail();timeline();bar()}
 function go(i,j=0){if(i!==cur)watch=false;cur=i;sh=j;kf=1;flow();detail();timeline()}

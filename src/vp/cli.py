@@ -101,6 +101,7 @@ def _parser() -> argparse.ArgumentParser:
 
     page = add("diagram", "build the clickable diagram")
     page.add_argument("--previews", action="store_true", help="include rough-cut videos; publishing uploads them")
+    page.add_argument("--waiting", action="store_true", help="show the suggested change instead of the approved plan")
     add("published", "remember where the diagram was published").add_argument("slug")
 
     tune = add("score", "make original music on this computer, timed to the sections")
@@ -312,7 +313,7 @@ def _run(args: argparse.Namespace) -> int:
             print(f"  {shot:<10} {chosen.tool:<11} {'ready' if chosen.ready else 'TO MAKE':<8} {chosen.reason}"
                   + (f" (or: {chosen.fallback})" if chosen.fallback else ""))
     elif args.command == "diagram":
-        folder, changed, removed = diagram.build(store, project, args.previews)
+        folder, changed, removed = diagram.build(store, project := store.waiting() if args.waiting else project, args.previews, args.waiting)
         link = store.path / "artifact.json"
         print(f"Built {folder}")
         print(f"Published as {json.loads(link.read_text(encoding='utf-8'))['slug']}" if link.exists() else "Not published yet")

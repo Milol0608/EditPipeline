@@ -126,6 +126,16 @@ def test_diagram_is_complete_and_holds_no_paths(store):
     assert ":\\\\" not in text and "footage.json" not in text
 
 
+def test_diagram_can_show_a_change_before_it_is_approved(store):
+    after = store.load()
+    after.sections[0].title = "Not approved yet"
+    store.suggest(after)
+    page = store.path / "out" / "diagram" / "index.html"
+    assert main(["diagram", "trip", "--waiting"]) == 0 and "Not approved yet" in page.read_text(encoding="utf-8")
+    assert main(["diagram", "trip"]) == 0 and "Not approved yet" not in page.read_text(encoding="utf-8")
+    store.reject()
+
+
 def test_every_stage_loads(store):
     assert len(stages.load()) == 11
     assert stages.next_step(stages.Context(store, store.load())).what == "vp diagram trip"
