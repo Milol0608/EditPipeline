@@ -36,7 +36,7 @@ def spans(project: Project) -> dict[str, tuple[int, int]]:
 
 
 def picture(shot: Shot) -> tuple[str | None, float, float]:
-    """The asset to show, and its in and out points. None means nothing has been made yet."""
+    """The asset to show, and its in and out points. None means there is no file: a graphic, or nothing yet."""
     if shot.source:
         length = shot.source.end - shot.source.start
         if shot.ai_edit and shot.ai_edit.asset_id:

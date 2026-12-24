@@ -85,11 +85,36 @@ def _look(look: Look, height: int) -> list[str]:
     found = []
     if look.warmth:
         found.append(f"colortemperature=temperature={round(6500 - look.warmth * (2500 if look.warmth > 0 else 4500))}")
+    if look.tint > 0:       # rebuild the red that water takes away; greys and whites stay neutral
+        t = look.tint
+        found.append(f"colorchannelmixer=rr={1 - t * 0.6:.3f}:rg={t * 0.6:.3f}:gg={1 - t * 0.35:.3f}:gr={t * 0.35:.3f}")
+    elif look.tint:
+        found.append(f"colorbalance=gs={-look.tint * 0.2:.3f}:gm={-look.tint * 0.25:.3f}")
     if look.brightness or look.contrast or look.saturation:
         found.append(f"eq=brightness={look.brightness * 0.3:.3f}:contrast={1 + look.contrast * 0.6:.3f}"
                      f":saturation={1 + look.saturation:.3f}")
     if look.blur:
         found.append(f"gblur=sigma={look.blur * height / 40:.2f}")
+    return found
+
+
+def _fx(shot: Shot, label: str, height: int, fps: int) -> str:
+    """Finishing effects, in a fixed order so grain and vignette always sit on top."""
+    found = ""
+    if "glow" in shot.fx:
+        found += (f",split[{label}g1][{label}g2];[{label}g2]gblur=sigma={height / 60:.1f},eq=brightness=-0.12[{label}g3];"
+                  f"[{label}g1][{label}g3]blend=all_mode=screen:all_opacity=0.45")
+    if "glitch" in shot.fx:
+        push = max(2, round(height * 0.009))
+        early = f"between(n,0,{round(fps * 0.13)})"
+        found += (f",format=gbrp,rgbashift=rh=-{push}:bh={push}:gv={push // 3}:enable='{early}'"
+                  f",rgbashift=rh={push // 2}:bh=-{push // 2}:enable='between(n,{round(fps * 0.17)},{round(fps * 0.24)})',format=yuv420p")
+    if "flash" in shot.fx:
+        found += ",fade=t=in:st=0:d=0.16:color=white"
+    if "vignette" in shot.fx:
+        found += ",vignette=angle=PI/4.6"
+    if "grain" in shot.fx:
+        found += ",noise=alls=7:allf=t"
     return found
 
 
@@ -133,6 +158,13 @@ class Renderer:
 
     def _input(self, shot: Shot, frames: int, tail: bool) -> tuple[list, bool]:
         asset_id, begin, end = picture(shot)
+        if asset_id is None and shot.generate.graphic:
+            from .graphics import build
+            path = build(self.store, shot.generate.graphic, end, self.width, self.height, self.fps,
+                         {"solid": True, "text": shot.generate.prompt})
+            if tail:
+                return ["-ss", f"{max(0, end - 2 / self.fps):.4f}", "-i", path], True
+            return ["-i", path], False
         if asset_id is None:
             return ["-f", "lavfi", "-t", frames / self.fps, "-i",
                     f"color=c=0x26323a:s={self.width}x{self.height}:r={self.fps}"], True
@@ -157,7 +189,14 @@ class Renderer:
             first.append("deshake=rx=32:ry=32:edge=mirror")
         if shot.reverse and not still:
             first.append("reverse")
-        first.append("setpts=PTS-STARTPTS" if still else f"setpts=(PTS-STARTPTS)/{shot.speed}")
+        if shot.ramp != "none" and not still and not done:
+            _, begin, end = picture(shot)
+            whole = end - begin
+            share = f"min((PTS-STARTPTS)*TB/{whole:.4f},1)"
+            curve = f"pow({share},1.9)" if shot.ramp == "in" else f"(1-pow(1-{share},1.9))"
+            first.append(f"setpts='{whole / shot.speed:.4f}*{curve}/TB'")
+        else:
+            first.append("setpts=PTS-STARTPTS" if still else f"setpts=(PTS-STARTPTS)/{shot.speed}")
         first.append(f"fps={self.fps}")
         chain = f"[{index}:v]" + ",".join(first)
         cover = f"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,crop={width}:{height}"
@@ -174,6 +213,9 @@ class Renderer:
         looks = _look(shot.look, self.height)
         if looks:
             chain += "," + ",".join(looks)
+        if done:            # under a transition the opening effects are long over
+            shot = shot.model_copy(update={"fx": [f for f in shot.fx if f not in ("glitch", "flash")]})
+        chain += _fx(shot, label, self.height, self.fps)
         return f"{chain},trim=end_frame={frames},setpts=PTS-STARTPTS,settb=1/{self.fps},fps={self.fps},format=yuv420p[{label}]"
 
     def _card(self, shot: Shot) -> list:
@@ -214,7 +256,8 @@ class Renderer:
                 continue
             if overlay.graphic:
                 from .graphics import build
-                path = build(self.store, overlay.graphic, overlay.seconds, self.width, self.height, self.fps)
+                path = build(self.store, overlay.graphic, overlay.seconds, self.width, self.height, self.fps,
+                             {"text": overlay.text, "x": overlay.x, "y": overlay.y, "solid": False})
                 image = False
             else:
                 path, image = self._source(overlay.asset_id), self.project.asset(overlay.asset_id).kind == "image"
@@ -227,7 +270,7 @@ class Renderer:
                          f":enable='between(t,{a:.4f},{b - 0.5 / self.fps:.4f})'[w{number}]")
             count, last = count + 1, f"w{number}"
         shown = [(a - begin, b - begin, s, t) for a, b, s, t in self.events]
-        if shot.generate and not shot.generate.asset_id:
+        if shot.generate and not shot.generate.asset_id and not shot.generate.graphic:
             shown = self._card(shot) + shown
         words = text.subtitles(shown, 0, seconds, self.width, self.height) or ""
         if words:

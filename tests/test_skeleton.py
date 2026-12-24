@@ -45,3 +45,41 @@ def test_pasting_again_only_suggests(tmp_path):
     store = Store("mine")
     assert len(store.load().sections) == 5 and len(store.waiting().sections) == 1
     assert main(["reject", "mine"]) == 0 and main(["diagram", "mine"]) == 0 and main(["rough", "mine"]) == 0
+
+
+def _with_clip():
+    from vp.schema import Project
+    return Project.model_validate({"title": "x", "brief": "", "format": "short", "language": "en", "target_seconds": 30, "sections": [],
+                                   "assets": [{"id": "a001", "name": "pool.webm", "kind": "video", "seconds": 90}]})
+
+
+PRO = """TITLE: T
+LOOK: clean, tint 40, contrast 10
+01 One | 5s
+Shot: [pool 0:10-0:14 x2 at 40,30] Hands | ramp in, whip, glitch, push in 20%
+Shot: [cgi orbit 3s] Station | flash
+Callout: 0.5-2 at 25,75 | NICER / telescope
+Graphic: kinetic 2-4 | Big *words*
+Sound: clip 25%
+"""
+
+
+def test_clips_cgi_effects_and_callouts():
+    from vp.skeleton import build
+    plan, _ = build(PRO, _with_clip())
+    section = plan.sections[0]
+    clip, cgi = section.shots
+    assert (clip.source.start, clip.source.end, clip.speed, clip.focus_x, clip.ramp) == (10, 14, 2, 0.4, "in")
+    assert clip.fx == ["glitch"] and clip.transition_in.kind == "whip" and clip.camera_effect.amount == 0.2
+    assert clip.look.tint == 0.4 and section.audio.clip_volume == 0.25
+    assert cgi.generate.graphic == "orbit.html" and cgi.generate.seconds == 3
+    assert [(o.graphic, o.start, o.seconds) for o in section.overlays] == [("callout.html", 0.5, 1.5), ("kinetic.html", 2, 2)]
+
+
+@pytest.mark.parametrize("old, new, says", [
+    ("[pool ", "[missing ", "no clip called"), ("whip", "wobble", "isn't one of"), ("| 5s", "| 9s", "add up to"), ("0.5-2 at", "2-1 at", "end after")])
+def test_pro_mistakes_are_explained(old, new, says):
+    from vp.skeleton import build
+    from vp.store import StoreError
+    with pytest.raises(StoreError, match=says):
+        build(PRO.replace(old, new), _with_clip())

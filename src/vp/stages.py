@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -100,6 +101,10 @@ def voice(c: Context) -> Step | None:
 
 
 def music(c: Context) -> Step | None:
+    built_in = next((m for m in c.project.music if not m.asset_id and m.prompt.lower().startswith("built-in")), None)
+    if built_in:
+        bpm = re.search(r"\d+", built_in.prompt)
+        return Step("run", f"vp score {c.store.name} --bpm {bpm[0] if bpm else 120}")
     todo = [m.id for m in c.project.music if not m.asset_id]
     return Step("claude", f"Music {', '.join(todo)} has no file. Ask for one, or quote generated music.") if todo else None
 

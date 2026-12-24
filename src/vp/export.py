@@ -34,6 +34,8 @@ def rows(project: Project) -> list[dict]:
         asset_id, begin, end = picture(shot)
         look = [f"{k} {v:+g}" for k, v in shot.look.model_dump().items() if v]
         effects = ([f"{shot.camera_effect.move} {shot.camera_effect.amount:g}"] if shot.camera_effect.move != "none" else []) + look
+        effects += [f"speed ramp {shot.ramp}"] if shot.ramp != "none" else []
+        effects += shot.fx
         effects += [f"speed {shot.speed:g}x"] if shot.speed != 1 else []
         effects += [w for w, on in (("reverse", shot.reverse), ("stabilise", shot.stabilise)) if on]
         effects += [f"hold last frame {shot.hold_end:g}s"] if shot.hold_end else []
@@ -41,7 +43,7 @@ def rows(project: Project) -> list[dict]:
         found.append({
             "section": f"{item.number:02} {item.section.title}", "shot": shot.id,
             "starts": clock(item.start, project.fps), "ends": clock(item.start + item.frames, project.fps),
-            "file": project.asset(asset_id).name if asset_id else f"NOT MADE: {shot.generate.prompt}",
+            "file": project.asset(asset_id).name if asset_id else f"CGI: {shot.generate.graphic}" if shot.generate.graphic else f"NOT MADE: {shot.generate.prompt}",
             "in": f"{begin:.2f}" if asset_id else "", "out": f"{end:.2f}" if asset_id else "",
             "effects": ", ".join(effects + shot.effects),
             "transition in": shot.transition_in.kind, "tool": tool.tool, "by hand": shot.manual,
@@ -105,7 +107,7 @@ def capcut_spec(store: Store, project: Project) -> dict:
         asset_id, begin, _ = picture(shot)
         simple = (asset_id and project.asset(asset_id).kind == "video" and not shot.reverse and not shot.hold_end
                   and not shot.stabilise and shot.fit == "fill" and shot.camera_effect.move == "none"
-                  and shot.look == Look() and not item.section.overlays
+                  and shot.look == Look() and not shot.fx and shot.ramp == "none" and not item.section.overlays
                   and abs(project.asset(asset_id).width * height - project.asset(asset_id).height * width) < width * 8
                   and not (shot.ai_edit and shot.ai_edit.asset_id))
         clip = {"ref": shot.id, "start": round(start, 6), "duration": round(seconds, 6), "type": "video"}

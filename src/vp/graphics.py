@@ -1,12 +1,14 @@
 """Animated graphics: an HTML file rendered frame by frame to a transparent clip.
 
-The file sits in the project's `media` folder and defines `window.draw(t, seconds)`, which sets
-the whole picture for time `t`. It is loaded without network access.
+The file sits in the project's `media` folder, or in this repository's `graphics` folder, and defines `window.draw(t, seconds)`, which sets
+the whole picture for time `t`. It is loaded without network access. `window.data` holds the overlay's
+`text`, `x` and `y`, and `solid`, which is true when the graphic is the whole shot and not laid over one.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import subprocess
 import threading
 from pathlib import Path
@@ -15,6 +17,7 @@ from uuid import uuid4
 from .ff import MediaError
 from .store import Store, StoreError
 
+SHARED = Path(__file__).parents[2] / "graphics"
 _one_at_a_time = threading.Lock()
 STARTER = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
@@ -35,17 +38,18 @@ window.draw = (t, seconds) => {
 def _browser(play):
     for channel in ("msedge", "chrome", None):
         try:
-            return play.chromium.launch(channel=channel) if channel else play.chromium.launch()
+            return play.chromium.launch(channel=channel, args=["--ignore-gpu-blocklist", "--enable-gpu", "--use-angle=default"])
         except Exception:  # noqa: BLE001 - any failure means "try the next browser"
             continue
     raise StoreError("Graphics need Microsoft Edge or Google Chrome.")
 
 
-def build(store: Store, name: str, seconds: float, width: int, height: int, fps: int) -> Path:
-    source = store.path / "media" / name
-    if not source.exists():
-        raise StoreError(f"The graphic {name} isn't in {source.parent}")
-    page_text = source.read_text(encoding="utf-8")
+def build(store: Store, name: str, seconds: float, width: int, height: int, fps: int, data: dict | None = None) -> Path:
+    source = next((p for p in (store.path / "media" / name, SHARED / name) if p.exists()), None)
+    if not source:
+        raise StoreError(f"There is no graphic called {name} in {store.path / 'media'} or {SHARED}")
+    handed = json.dumps(data or {}, sort_keys=True).replace("<", "\\u003c")
+    page_text = source.read_text(encoding="utf-8").replace("<head>", f"<head><script>window.data={handed}</script>", 1)
     key = hashlib.sha256(f"{page_text}|{seconds}|{width}|{height}|{fps}".encode()).hexdigest()[:24]
     target = store.path / "cache" / f"{key}.mov"
     with _one_at_a_time:
@@ -62,6 +66,7 @@ def build(store: Store, name: str, seconds: float, width: int, height: int, fps:
                 page = browser.new_page(viewport={"width": width, "height": height})
                 page.route("**/*", lambda r: r.abort())
                 page.set_content(page_text)
+                page.evaluate("document.fonts.ready.then(() => 0)")
                 if not page.evaluate("typeof window.draw === 'function'"):
                     raise StoreError(f"{name} must define window.draw(t, seconds)")
                 encoder = subprocess.Popen(

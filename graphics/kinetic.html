@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Arial Black",Impact,Arial,sans-serif;font-weight:900}
+#w{position:absolute;left:7vw;right:7vw;display:flex;flex-wrap:wrap;gap:.02em .26em;color:#fff;line-height:1;text-transform:uppercase;letter-spacing:-.02em;text-shadow:0 .04em .25em #000b}
+#w span{display:inline-block;overflow:hidden;padding:.03em 0}#w i{display:inline-block;font-style:normal}#w .hot{color:#ffb52e}
+</style></head><body><div id="w"></div><script>
+/* Big words that rise in one by one. *Stars* around a word colour it. x and y set the top-left corner. */
+const w=document.getElementById('w'),words=(window.data.text||'Your title').split(/\s+/),long=Math.max(...words.map(x=>x.replace(/\*/g,'').length))
+w.style.fontSize=Math.min(17,106/Math.max(long,5))*Math.min(1,innerHeight/innerWidth)+'vw';w.style.top=(window.data.y??.5)*100+'vh'
+if(window.data.x!==undefined&&window.data.x<.45)w.style.left=Math.max(7,window.data.x*100)+'vw'
+w.innerHTML='';for(const x of words){const s=document.createElement('span'),i=document.createElement('i');i.textContent=x.replace(/\*/g,'');if(x.includes('*'))i.className='hot';s.append(i);w.append(s)}
+const out=x=>1-Math.pow(1-Math.min(Math.max(x,0),1),4),bits=[...w.querySelectorAll('i')]
+window.draw=(t,seconds)=>{bits.forEach((b,n)=>{const a=out((t-n*.09)/.42),z=out((t-(seconds-.28)-n*.02)/.24);b.style.transform=`translateY(${(1-a)*105-z*105}%) rotate(${(1-a)*5}deg)`})}
+</script></body></html>

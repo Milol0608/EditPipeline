@@ -14,7 +14,7 @@ from .doctor import check
 from .ff import MediaError
 from .render import FINAL, ROUGH, Renderer
 from .routing import routes
-from .schema import Project
+from .schema import Music, Project
 from .store import Store, StoreError, home, write
 
 
@@ -102,6 +102,9 @@ def _parser() -> argparse.ArgumentParser:
     page = add("diagram", "build the clickable diagram")
     page.add_argument("--previews", action="store_true", help="include rough-cut videos; publishing uploads them")
     add("published", "remember where the diagram was published").add_argument("slug")
+
+    tune = add("score", "make original music on this computer, timed to the sections")
+    tune.add_argument("--bpm", type=int, default=120)
 
     add("rough", "make the rough cut, one file per section")
     good = add("approve-section", "approve rough-cut sections")
@@ -224,17 +227,23 @@ def _run(args: argparse.Namespace) -> int:
         return 0
 
     if args.command == "skeleton":
+        words = args.file.read_text(encoding="utf-8-sig")
+        old, folder = store.current.exists(), skeleton.footage_folder(words)
+        if not old and folder:      # clips named in the skeleton have to be known before it can be read
+            if not Path(folder).is_dir():
+                raise StoreError(f"The FOOTAGE folder doesn't exist: {folder}")
+            store.create("New", "", "short", "en", None)
+            footage.add_folder(store, Path(folder))
         existing = store.load() if store.current.exists() else None
-        plan, folder = skeleton.build(args.file.read_text(encoding="utf-8-sig"), existing)
-        if existing:
+        plan, _ = skeleton.build(words, existing)
+        if old:
             print("Suggested change, not applied yet. It replaces every section, including any footage placed in them:")
             _changes(*store.suggest(plan))
         else:
-            store.create(plan.title, plan.brief, plan.format, plan.language, plan.target_seconds, plan.shape)
+            if not existing:
+                store.create(plan.title, plan.brief, plan.format, plan.language, plan.target_seconds, plan.shape)
             store.save(plan, "from skeleton")
             _outline(plan)
-        if folder and folder.lower() != "none":
-            print(f"Footage named in the skeleton: {folder}")
         return 0
 
     project = store.load()
@@ -314,6 +323,14 @@ def _run(args: argparse.Namespace) -> int:
             print(f"Look at this before publishing: {diagram.contact_sheet(store, project)}")
     elif args.command == "published":
         diagram.published(store, args.slug)
+    elif args.command == "score":
+        from .score import compose
+        asset = footage.take(store, project, compose(store, project, args.bpm), "own", f"Made by vp score at {args.bpm} bpm")
+        first, last = project.sections[0].id, project.sections[-1].id
+        keep = [m for m in project.music if m.asset_id and not project.asset(m.asset_id).licence_note.startswith("Made by vp score")]
+        project.music = [*keep, Music(id=f"score{store.version() + 1}", from_section=first, to_section=last, asset_id=asset.id, volume=0.8)]
+        store.save(project, "music made")
+        print(f"Added {asset.id} as the music")
     elif args.command == "rough":
         for file in Renderer(store, project, ROUGH).sections():
             print(file)

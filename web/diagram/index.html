@@ -152,8 +152,8 @@ function detail(){
   <div class="two">${field(h,'camera_effect.move','Camera move',MOVES)}${field(h,'camera_effect.amount','Strength','number')}${field(h,'transition_in.kind','Transition in',JOINS)}</div></div></div></div>
   <div class="kf">${s.key_frames.map((x,i)=>`<figure data-on="${i+1===kf}"><button type="button" data-kf="${i+1}" aria-label="Key frame ${i+1}"><div class="frame ${V.shape}">${still(x.image,x.image?x.caption:'No picture yet')}</div></button><figcaption>${field(x,'caption',`KF${i+1}${x.image&&x.origin!=='footage'?', '+x.origin:''}`,'long')}</figcaption></figure>`).join('')}</div>
   <div class="cards"><div class="card"><h3>Why this shot</h3>${['what','how','why'].map(f=>field(h,'camera_effect.'+f,f[0].toUpperCase()+f.slice(1),'long')).join('')}
-  ${h.effects.length?`<div><small>Effects</small><ul>${h.effects.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}${h.manual?`<p>By hand: ${esc(h.manual)}</p>`:''}</div>
-  <div class="card"><h3>Sound and words</h3>${field(s,'audio.narration','Narration','long')}${field(s,'audio.clip_volume','Clip sound level (0 is silent)','number')}${s.titles.map((t,i)=>field(t,'text','Title '+(i+1))).join('')}</div>
+  ${h.effects.length||extras(h).length?`<div><small>Effects and notes</small><ul>${[...extras(h),...h.effects].map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}${h.manual?`<p>By hand: ${esc(h.manual)}</p>`:''}</div>
+  <div class="card"><h3>Sound and words</h3>${field(s,'audio.narration','Narration','long')}${field(s,'audio.clip_volume','Clip sound level (0 is silent)','number')}${s.titles.map((t,i)=>field(t,'text','Title '+(i+1))).join('')}${s.overlays.filter(o=>o.text).map(o=>field(o,'text',(o.graphic==='callout.html'?'Callout (name / detail)':'Words on screen')+', from '+clock(s.t+o.start))).join('')}</div>
   <div class="card"><h3>Notes</h3>${field(s,'notes','Notes','long')}${s.leave_out.length?`<div><small>Leave out</small><ul>${s.leave_out.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}</div>${plan(h.camera_id)}</div>`;
 }
 const wave=p=>p?.length?`<svg viewBox="0 0 ${p.length} 2" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="${p.map((v,i)=>`M${i} ${(1-v).toFixed(2)}h.7V${(1+v).toFixed(2)}h-.7z`).join('')}"/></svg>`:'';
@@ -165,12 +165,12 @@ function timeline(){
    ['Sections',28,V.sections.map((s,i)=>clip(s.t,s.len,s.title,'#3b4744',`data-i="${i}" data-j="0" data-on="${i===cur}"`)+`<span>${String(s.number).padStart(2,'0')} ${esc(val(s,'title'))}</span></button>`)],
    ['Video',60,all.map(({s,h,i,j})=>clip(h.t,h.len,h.file||val(h,'generate.prompt'),h.ready?'#7a2f52':'#8a5a12',pick(i,j),h.thumb?`;background-image:url('${esc(h.thumb)}')`:'',h.ready?'':'todo')
      +(h.source&&i===cur&&j===sh?`<i class="grip l" data-g="start"></i><i class="grip r" data-g="end"></i>`:'')+(h.generate&&!h.file&&i===cur&&j===sh?'<i class="grip r" data-g="end"></i>':'')+`<span>${h.ready?'':esc(val(h,'generate.prompt')??'To make')}</span></button>`+(h.t>0&&val(h,'transition_in.kind')!=='cut'?`<i class="join" style="left:${w(h.t)}px" title="${esc(val(h,'transition_in.kind'))}">⋈</i>`:''))],
-   ['Overlays',26,V.sections.flatMap((s,i)=>s.overlays.map(o=>clip(s.t+o.start,o.seconds,o.graphic||'Overlay','#99543a',pick(i))+`<span>${esc(o.graphic||'Overlay')}</span></button>`))],
+   ['Overlays',26,V.sections.flatMap((s,i)=>s.overlays.map(o=>clip(s.t+o.start,o.seconds,words(o),'#99543a',pick(i))+`<span>${esc(words(o))}</span></button>`))],
    ['Text',26,V.sections.flatMap((s,i)=>s.titles.map(o=>clip(s.t+o.start,o.seconds,o.text,'#5e5e5e',pick(i))+`<span>${esc(val(o,'text'))}</span></button>`))],
    ['Clip sound',34,all.filter(x=>x.h.peaks&&val(x.s,'audio.clip_volume')>0).map(({s,h,i,j})=>clip(h.t,h.len,'Clip sound','#0f6e66',pick(i,j))+wave(h.peaks)+'</button>')],
    ['Narration',26,V.sections.map((s,i)=>val(s,'audio.narration')?clip(s.t,s.len,'Narration','#185fa5',pick(i),'',s.audio.narration_asset_id?'':'todo')+`<span>${esc(val(s,'audio.narration'))}</span></button>`:'')],
    ['Music',26,V.music.map(m=>{const a=V.sections.find(s=>s.id===m.from_section),b=V.sections.find(s=>s.id===m.to_section);return clip(a.t,b.t+b.len-a.t,m.file||'Music to choose','#12808a','','',m.file?'':'todo')+`<span>${esc(m.file||'To choose: '+m.prompt)}</span></button>`})],
-   ['Effects',26,all.filter(x=>val(x.h,'camera_effect.move')!=='none'||x.h.speed!==1).map(({h,i,j})=>{const n=[val(h,'camera_effect.move')==='none'?'':plain(val(h,'camera_effect.move')),val(h,'speed')===1?'':val(h,'speed')+'x'].filter(Boolean).join(', ');return clip(h.t,h.len,n,'#534ab7',pick(i,j))+`<span>${esc(n)}</span></button>`})]
+   ['Effects',26,all.filter(x=>val(x.h,'camera_effect.move')!=='none'||x.h.speed!==1||extras(x.h).length).map(({h,i,j})=>{const n=[val(h,'camera_effect.move')==='none'?'':plain(val(h,'camera_effect.move')),val(h,'speed')===1?'':val(h,'speed')+'x',...extras(h)].filter(Boolean).join(', ');return clip(h.t,h.len,n,'#534ab7',pick(i,j))+`<span>${esc(n)}</span></button>`})]
   ].filter(l=>l[2].some(Boolean));
   const gap=[.5,1,2,5,10,15,30,60,120,300,600].find(g=>g*px>=64)||900;let marks='';for(let t=0;t<V.total;t+=gap)marks+=`<i style="left:${w(t)}px">${gap<1?t.toFixed(1):Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}</i>`;
   $('names').innerHTML='<div style="height:24px"></div>'+lanes.map(l=>`<span style="--h:${l[1]}px">${l[0]}</span>`).join('');
@@ -185,7 +185,8 @@ function facts(){
 }
 function draw(){layout();facts();flow();detail();timeline();bar()}
 function go(i,j=0){if(i!==cur)watch=false;cur=i;sh=j;kf=1;flow();detail();timeline()}
-function find(id){for(const s of V.sections){if(s.id===id)return s;for(const l of[s.shots,s.titles,s.key_frames])for(const x of l)if(x.id===id)return x}}
+const words=o=>(val(o,'text')||o.graphic||'Overlay').replaceAll('*',''),extras=h=>[...(h.ramp&&h.ramp!=='none'?['speed ramp']:[]),...(h.fx||[])];
+function find(id){for(const s of V.sections){if(s.id===id)return s;for(const l of[s.shots,s.titles,s.overlays,s.key_frames])for(const x of l)if(x.id===id)return x}}
 
 $('flow').addEventListener('click',e=>{const b=e.target.closest('.step');if(b){go(+b.dataset.i);playhead(V.sections[cur].t)}});
 $('detail').addEventListener('click',e=>{
@@ -212,7 +213,7 @@ const stop=()=>{if(!drag)return;const moved=drag.moved;drag=null;if(moved){draw(
 $('track').addEventListener('pointerup',stop);$('track').addEventListener('pointercancel',stop);
 $('track').addEventListener('click',e=>{if(stop.skip)return;const b=e.target.closest('.clip[data-i]');if(b&&!e.target.closest('.grip')){const i=+b.dataset.i,j=+b.dataset.j;go(i,j);playhead(V.sections[i].shots[j].t)}});
 
-const describe=o=>{const x=find(o.id),n=x?.number?x:V.sections.find(s=>s.shots.includes(x)||s.titles.includes(x)||s.key_frames.includes(x));return `${n?String(n.number).padStart(2,'0')+': ':''}${plain(o.field.split('.').pop())} from “${String(o.old).slice(0,40)}” to “${String(o.new).slice(0,60)}”`};
+const describe=o=>{const x=find(o.id),n=x?.number?x:V.sections.find(s=>s.shots.includes(x)||s.titles.includes(x)||s.overlays.includes(x)||s.key_frames.includes(x));return `${n?String(n.number).padStart(2,'0')+': ':''}${plain(o.field.split('.').pop())} from “${String(o.old).slice(0,40)}” to “${String(o.new).slice(0,60)}”`};
 async function save(item){
   item={...item,version:V.version,status:'new',at:new Date().toISOString()};
   if(!db){local.push(item);showAsks();return true}

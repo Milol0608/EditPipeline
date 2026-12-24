@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}svg{position:absolute;inset:0;width:100vw;height:100vh}
+#l{position:absolute;color:#fff;font-size:calc(min(100vw,100vh)*.05);line-height:1.2;overflow:hidden;white-space:nowrap}
+#l div{background:#08161bd9;border-left:.14em solid #ffb52e;padding:.5em .8em}#l b{display:block;font-weight:700}#l span{color:#a9dfe8;font-size:.76em}
+</style></head><body><svg id="s"></svg><div id="l"><div><b></b><span></span></div></div><script>
+/* A target ring on a point, a line, and a label. Text is "Name / detail"; x and y are the point. */
+const [name,...more]=(window.data.text||'Label').split(' / '),W=innerWidth,H=innerHeight,m=Math.min(W,H),x=(window.data.x??.5)*W,y=(window.data.y??.5)*H
+const l=document.getElementById('l'),s=document.getElementById('s');l.querySelector('b').textContent=name;l.querySelector('span').textContent=more.join(' / ');s.setAttribute('viewBox',`0 0 ${W} ${H}`)
+const up=y>H*.42?-1:1,bw=l.offsetWidth,bh=l.offsetHeight,ty=y+up*m*.24,left=Math.min(Math.max(x-bw*(x>W/2?.85:.15),m*.06),W-bw-m*.06),tx=Math.min(Math.max(x+(x>W/2?-1:1)*m*.1,left),left+bw)
+l.style.left=left+'px';l.style.top=(up<0?ty-bh:ty)+'px'
+const out=v=>1-Math.pow(1-Math.min(Math.max(v,0),1),3),r=m*.052
+window.draw=(t,seconds)=>{
+  const z=1-out((t-(seconds-.25))/.25),a=out(t/.3)*z,b=out((t-.18)/.3)*z,c=out((t-.38)/.35)*z,R=r*(1+(1-a)*1.6),sx=x+(tx-x)*.18,sy=y+up*r,ex=sx+(tx-sx)*b,ey=sy+(ty-sy)*b,len=2*Math.PI*R/8
+  s.innerHTML=`<g fill="none" stroke="#fff" stroke-width="${m*.0045}" opacity="${a}"><circle cx="${x}" cy="${y}" r="${R}" stroke="#ffb52e" stroke-dasharray="${len*1.3} ${len*.7}" transform="rotate(${t*70} ${x} ${y})"/><circle cx="${x}" cy="${y}" r="${m*.007}" fill="#ffb52e" stroke="none"/><path d="M${sx} ${sy}L${ex} ${ey}" opacity="${b>0?1:0}"/></g>`
+  l.style.clipPath=`inset(0 ${(1-c)*100}% 0 0)`}
+</script></body></html>

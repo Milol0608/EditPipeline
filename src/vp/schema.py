@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 SCHEMA_VERSION = 1
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
 Unit = Annotated[float, Field(ge=0, le=1)]
+Graphic = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]+\.html$")]
 Colour = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
 SIZES = {"vertical": (1080, 1920), "wide": (1920, 1080), "square": (1080, 1080)}
 
@@ -30,6 +31,7 @@ class CameraEffect(Model):
 
 class Look(Model):
     warmth: float = Field(default=0, ge=-1, le=1)
+    tint: float = Field(default=0, ge=-1, le=1)       # minus is greener, plus takes green out
     brightness: float = Field(default=0, ge=-1, le=1)
     contrast: float = Field(default=0, ge=-1, le=1)
     saturation: float = Field(default=0, ge=-1, le=1)
@@ -54,8 +56,12 @@ class Source(Model):
 
 
 class Generate(Model):
-    """A shot that doesn't exist yet. `asset_id` is filled in once it is made."""
+    """A shot that doesn't exist yet. `asset_id` is filled in once it is made.
+
+    A `graphic` is drawn in code on this computer (CGI), so it needs nothing else.
+    """
     prompt: str
+    graphic: Graphic | None = None
     seconds: float = Field(gt=0, le=30)
     asset_id: Id | None = None
 
@@ -72,6 +78,7 @@ class Shot(Model):
     generate: Generate | None = None
     ai_edit: AiEdit | None = None
     speed: float = Field(default=1, ge=0.1, le=20)
+    ramp: Literal["none", "in", "out"] = "none"       # in: starts fast and settles, out: the opposite
     reverse: bool = False
     hold_end: float = Field(default=0, ge=0, le=30)
     stabilise: bool = False
@@ -82,6 +89,7 @@ class Shot(Model):
     camera_effect: CameraEffect = CameraEffect()
     look: Look = Look()
     transition_in: Transition = Transition()
+    fx: list[Literal["glitch", "flash", "glow", "grain", "vignette"]] = []
     effects: list[str] = []
     manual: str = ""
 
@@ -131,7 +139,10 @@ class Overlay(Model):
     start: float = Field(default=0, ge=0)
     seconds: float = Field(gt=0, le=60)
     asset_id: Id | None = None
-    graphic: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]+\.html$")] | None = None
+    graphic: Graphic | None = None
+    text: str = ""                                    # handed to the graphic, with the point it refers to
+    x: Unit = 0.5
+    y: Unit = 0.5
 
     @model_validator(mode="after")
     def _one_kind(self) -> Overlay:

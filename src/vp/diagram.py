@@ -38,6 +38,16 @@ def _still(store: Store, project: Project, asset_id: str, at: float, width: int,
     return f"frames/{name}"
 
 
+def _from_rough(store: Store, number: int, at: float, width: int, out: Path) -> str | None:
+    """A picture of the finished look, once there is a rough cut of this version."""
+    made, clip = store.path / "out" / "rough" / "version.txt", store.path / "out" / "rough" / f"{number:02}.mp4"
+    if not made.exists() or made.read_text().strip() != str(store.version()) or not clip.exists():
+        return None
+    name = hashlib.sha256(f"{store.name}|{store.version()}|{number}|{at:.3f}|{width}".encode()).hexdigest()[:16] + ".jpg"
+    ff.run("-ss", f"{at:.3f}", "-i", clip, "-frames:v", 1, "-vf", f"scale={width}:-2:flags=lanczos,format=yuvj420p", "-q:v", 4, out / name)
+    return f"frames/{name}"
+
+
 def _status(store: Store, project: Project, section, tools: dict, good: set[str]) -> str:
     if section.id in good:
         return "approved"
@@ -61,11 +71,13 @@ def view(store: Store, project: Project, frames: Path) -> dict:
                 heard = peaks(locate(store, asset_id), a, b - a)
             made.append(shot.model_dump(mode="json") | {
                 "at": at.start / fps, "seconds": at.frames / fps, "tool": tools[shot.id].tool, "reason": tools[shot.id].reason,
-                "ready": tools[shot.id].ready, "peaks": heard, "file": project.asset(asset_id).name if asset_id else None,
+                "ready": tools[shot.id].ready, "peaks": heard, "file": project.asset(asset_id).name if asset_id else f"CGI: {shot.generate.graphic}" if shot.generate.graphic else None,
                 "available": project.asset(shot.source.asset_id).seconds if shot.source else None,
-                "thumb": _still(store, project, asset_id, (a + b) / 2, 200, frames) if asset_id else None})
+                "thumb": _still(store, project, asset_id, (a + b) / 2, 200, frames) if asset_id
+                else _from_rough(store, number, at.start / fps - begin + at.frames / fps / 2, 200, frames)})
         keys = [k.model_dump(mode="json") | {
-            "image": _still(store, project, k.asset_id, k.at, 420, frames) if k.asset_id else None}
+            "image": _still(store, project, k.asset_id, k.at, 420, frames) if k.asset_id
+            else _from_rough(store, number, (end - begin) * (k.slot - 0.5) / 4, 420, frames)}
             for k in sorted(section.key_frames, key=lambda k: k.slot)]
         return section.model_dump(mode="json") | {
             "number": number, "at": begin, "length": end - begin, "shots": made, "key_frames": keys,

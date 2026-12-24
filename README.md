@@ -18,6 +18,20 @@ Prefer to write it yourself? Copy [skeleton.txt](skeleton.txt), change it, and g
 
 - Sections start with a number, a name and a length: `01 Hook | 3s`
 - Under each: `Goal`, `Shot`, `Narration`, `Title`, `Sound`, `Leave out`, `Notes`, `KF1` to `KF4`. All are optional, and `Shot` can repeat.
+
+For a full example with real clips, CGI and effects, see [examples/space-repair.txt](examples/space-repair.txt). It uses these extras:
+
+| Write | To get |
+| --- | --- |
+| `Shot: [clip 0:10-0:14 x2 at 40,30] What we see` | Part of a clip, at double speed, framed around a point (percent from the left and top) |
+| `Shot: [cgi orbit 4s] What we see` | A CGI scene from `graphics` (`orbit` or `telescope`), drawn on your computer for free |
+| `\| ramp in, whip, push in 20%` | Effects, separated by commas: a camera move, `ramp in`, `ramp out`, `glitch`, `flash`, `glow`, `grain`, `vignette`, `stabilise`, and a transition: `whip`, `zoom`, `slide`, `dissolve`, `fade black`, `fade white` |
+| `Graphic: kinetic 0.3-2 at 7,12 \| Big *words*` | Animated title. Stars colour a word |
+| `Callout: 1-3 at 74,46 \| Name / detail` | A label pointing at something |
+| `LOOK: tint 70, contrast 20` | Colour, from -100 to 100: `warmth`, `tint` (plus removes green), `brightness`, `contrast`, `saturation` |
+| `MUSIC: built-in 120` | Original music made on your computer at 120 bpm |
+| `Sound: clip 0%` | How loud the clip's own sound is |
+| `FOOTAGE: D:\Footage\trip` | The folder your clips are in |
 - After a shot, `| push in` sets the camera: still, push in, pull out, punch, pan left, pan right, pan up, pan down, shake or handheld
 
 ## Talking to it

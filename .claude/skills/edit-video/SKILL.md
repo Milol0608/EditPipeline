@@ -13,7 +13,7 @@ Run commands as `uv run vp <command>`. **`vp next <project>` always says what to
 3. `vp footage <name> <folder>` (originals are never changed), then `vp analyse <name>`. Read the summaries and look at the contact sheets. For talking footage, offer `vp transcribe <name> <asset>`; say first that its first run downloads a speech model.
 
 ## From a skeleton
-If the user gives a filled-in skeleton (the shape of `skeleton.txt`, with lines like `01 Hook | 3s`), save it word for word and run `vp skeleton <name> <file>`. It needs no planning from you. Then go to "Diagram". If they ask for one to fill in, give them `skeleton.txt` in a code block, adapted to their idea if they mentioned one. Add footage when they have it, and replace each planned shot's `generate` with a `source`.
+If the user gives a filled-in skeleton (the shape of `skeleton.txt`, with lines like `01 Hook | 3s`), save it word for word and run `vp skeleton <name> <file>`. It needs no planning from you. Then go to "Diagram". If they ask for one to fill in, give them `skeleton.txt` in a code block, adapted to their idea if they mentioned one. For clips, CGI, effects, callouts and built-in music, use the table in `README.md` and the example `examples/space-repair.txt`. Look at the footage before writing clip times, check any fact you put on screen, and look at frames of the rough cut for cropped faces and covered subjects. Add footage when they have it, and replace each planned shot's `generate` with a `source`.
 
 A skeleton can also arrive as a suggestion's text when syncing. On an existing project the command only suggests the change; warn that it replaces all sections, and ask.
 

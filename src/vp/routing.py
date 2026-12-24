@@ -16,6 +16,8 @@ class Route:
 
 
 def route(shot: Shot, higgsfield: bool = True) -> Route:
+    if shot.generate and shot.generate.graphic and not shot.generate.asset_id:
+        return Route("graphics", "CGI drawn in code, free and local", True)
     if shot.generate:
         if shot.generate.asset_id:
             return Route("ffmpeg", "the new shot is already made", True)
