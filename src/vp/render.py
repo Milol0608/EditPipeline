@@ -102,8 +102,8 @@ def _fx(shot: Shot, label: str, height: int, fps: int) -> str:
     """Finishing effects, in a fixed order so grain and vignette always sit on top."""
     found = ""
     if "glow" in shot.fx:
-        found += (f",split[{label}g1][{label}g2];[{label}g2]gblur=sigma={height / 60:.1f},eq=brightness=-0.12[{label}g3];"
-                  f"[{label}g1][{label}g3]blend=all_mode=screen:all_opacity=0.45")
+        found += (f",format=gbrp,split[{label}g1][{label}g2];[{label}g2]gblur=sigma={height / 60:.1f},eq=brightness=-0.12[{label}g3];"
+                  f"[{label}g1][{label}g3]blend=all_mode=screen:all_opacity=0.45,format=yuv420p")
     if "glitch" in shot.fx:
         push = max(2, round(height * 0.009))
         early = f"between(n,0,{round(fps * 0.13)})"

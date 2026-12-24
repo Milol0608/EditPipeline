@@ -14,9 +14,9 @@ All milestones have code. Where the build differs from this plan, [ADR-017](adr/
 |---|---|
 | M0 Setup | Works. Installing tools on a blank computer, macOS and Linux are untested |
 | M1 Diagram | Works. Suggestions tested by writing to the artifact's database, not by clicking in the online page |
-| M2 Short video | Works. Rough cut of a 30-second short made from real NASA clips with CGI and effects; its final render isn't made yet |
+| M2 Short video | Works. A 48-second short from real NASA clips went from skeleton to final render |
 | M3 Polish | Works: graphics, two caption styles, three shapes. Captions from real speech are untested |
-| M4 Paid tools | The approval rules are tested. No paid request has been made. The Kokoro voice is untested |
+| M4 Paid tools | Works. One Higgsfield draft (18 credits) went through quote, approval, upload, generation and import; a blocked one was refunded. The Kokoro voice is untested |
 | M5 CapCut | `capcut-cli` accepts the file. Opening it in CapCut is untested |
 | M6 Long videos | A 10-minute rough cut with 200 shots took 87 s; changing one section took 22 s. 45 minutes is untested |
 

@@ -25,7 +25,7 @@ For a full example with real clips, CGI and effects, see [examples/space-repair.
 | --- | --- |
 | `Shot: [clip 0:10-0:14 x2 at 40,30] What we see` | Part of a clip, at double speed, framed around a point (percent from the left and top) |
 | `Shot: [cgi orbit 4s] What we see` | A CGI scene from `graphics` (`orbit` or `telescope`), drawn on your computer for free |
-| `\| ramp in, whip, push in 20%` | Effects, separated by commas: a camera move, `ramp in`, `ramp out`, `glitch`, `flash`, `glow`, `grain`, `vignette`, `stabilise`, and a transition: `whip`, `zoom`, `slide`, `dissolve`, `fade black`, `fade white` |
+| `\| ramp in, whip, push in 20%` | Effects, separated by commas: a camera move, `ramp in`, `ramp out`, `glitch`, `flash`, `glow`, `grain`, `vignette`, `stabilise`, `ungraded` (skip `LOOK` for a clip that is already finished), and a transition: `whip`, `zoom`, `slide`, `dissolve`, `fade black`, `fade white` |
 | `Graphic: kinetic 0.3-2 at 7,12 \| Big *words*` | Animated title. Stars colour a word |
 | `Callout: 1-3 at 74,46 \| Name / detail` | A label pointing at something |
 | `LOOK: tint 70, contrast 20` | Colour, from -100 to 100: `warmth`, `tint` (plus removes green), `brightness`, `contrast`, `saturation` |

@@ -83,3 +83,21 @@ def test_pro_mistakes_are_explained(old, new, says):
     from vp.store import StoreError
     with pytest.raises(StoreError, match=says):
         build(PRO.replace(old, new), _with_clip())
+
+
+def test_a_finished_effect_shot_keeps_its_own_colour():
+    from vp.skeleton import build
+    plan, _ = build(PRO.replace("push in 20%", "push in 20%, ungraded"), _with_clip())
+    assert plan.sections[0].shots[0].look.tint == 0
+
+
+def test_glow_keeps_grey_grey(tmp_path):
+    from vp import ff
+    from vp.render import _fx
+    from vp.skeleton import build
+    shot = build(PRO.replace("glitch", "glow"), _with_clip())[0].sections[0].shots[0]
+    out = tmp_path / "glow.raw"
+    ff.run("-f", "lavfi", "-i", "color=0x808080:s=64x64:d=0.1:r=10", "-filter_complex", "[0]format=yuv420p" + _fx(shot, "x", 64, 10) + "[v]",
+           "-map", "[v]", "-frames:v", 1, "-pix_fmt", "rgb24", "-f", "rawvideo", out)
+    red, green, blue = out.read_bytes()[:3]
+    assert max(red, green, blue) - min(red, green, blue) <= 4

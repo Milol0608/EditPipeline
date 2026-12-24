@@ -97,8 +97,10 @@ def _style(text: str, where: str) -> dict:
             found["transition_in"] = {"kind": JOINS[word], "seconds": 0.3 if word in ("whip", "zoom") else 0.5}
         elif word == "stabilise":
             found["stabilise"] = True
+        elif word == "ungraded":        # already finished elsewhere, so LOOK leaves it alone
+            found["look"] = {}
         else:
-            raise StoreError(f"{where}: '{word}' isn't one of {', '.join([*MOVES, *FX, *RAMPS, *JOINS, 'stabilise'])}.")
+            raise StoreError(f"{where}: '{word}' isn't one of {', '.join([*MOVES, *FX, *RAMPS, *JOINS, 'stabilise', 'ungraded'])}.")
     return found
 
 
@@ -148,7 +150,7 @@ def _section(number: int, item: dict, assets: dict[str, dict], grade: dict) -> d
             if "generate" in shot:
                 piece["generate"] = {**shot["generate"], "seconds": round(length / parts, 3)}
             else:
-                piece["look"] = grade
+                piece.setdefault("look", grade)
             made.append(piece)
     frames = []
     for slot in range(1, 5):
