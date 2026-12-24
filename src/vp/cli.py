@@ -106,6 +106,7 @@ def _parser() -> argparse.ArgumentParser:
 
     tune = add("score", "make original music on this computer, timed to the sections")
     tune.add_argument("--bpm", type=int, default=120)
+    tune.add_argument("--build", action="store_true", help="tension that keeps rising, then a drop on the section before last")
 
     add("rough", "make the rough cut, one file per section")
     good = add("approve-section", "approve rough-cut sections")
@@ -326,7 +327,7 @@ def _run(args: argparse.Namespace) -> int:
         diagram.published(store, args.slug)
     elif args.command == "score":
         from .score import compose
-        asset = footage.take(store, project, compose(store, project, args.bpm), "own", f"Made by vp score at {args.bpm} bpm")
+        asset = footage.take(store, project, compose(store, project, args.bpm, args.build), "own", f"Made by vp score at {args.bpm} bpm")
         first, last = project.sections[0].id, project.sections[-1].id
         keep = [m for m in project.music if m.asset_id and not project.asset(m.asset_id).licence_note.startswith("Made by vp score")]
         project.music = [*keep, Music(id=f"score{store.version() + 1}", from_section=first, to_section=last, asset_id=asset.id, volume=0.8)]

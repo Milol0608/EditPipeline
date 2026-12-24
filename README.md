@@ -32,6 +32,7 @@ For a full example with real clips, Higgsfield shots and effects, see [examples/
 | `Callout: 1-3 at 74,46 \| Name / detail` | A label pointing at something |
 | `LOOK: tint 70, contrast 20` | Colour, from -100 to 100: `warmth`, `tint` (plus removes green), `brightness`, `contrast`, `saturation` |
 | `MUSIC: built-in 120` | Original music made on your computer at 120 bpm |
+| `MUSIC: built-in 120 build` | The same, but tension keeps rising until a drop on the section before last |
 | `Sound: clip 0%` | How loud the clip's own sound is |
 | `FOOTAGE: D:\Footage\trip` | The folder your clips are in |
 - After a shot, `| push in` sets the camera: still, push in, pull out, punch, pan left, pan right, pan up, pan down, shake or handheld

@@ -139,3 +139,24 @@ def test_diagram_can_show_a_change_before_it_is_approved(store):
 def test_every_stage_loads(store):
     assert len(stages.load()) == 11
     assert stages.next_step(stages.Context(store, store.load())).what == "vp diagram trip"
+
+
+def test_building_music_grows_and_holds_its_breath_before_the_drop(store):
+    import wave
+
+    import numpy as np
+
+    from vp.score import compose
+    data = store.load().model_dump(mode="json")
+    for name in ("three", "four"):
+        extra = json.loads(json.dumps(data["sections"][1])) | {"id": name, "key_frames": keys(name, data["sections"][1]["key_frames"][0]["asset_id"])}
+        for shot in extra["shots"]:
+            shot["id"] = name + shot["id"]
+        data["sections"].append(extra)
+    project = Project.model_validate(data)
+    from vp.timeline import spans
+    drop = spans(project)["three"][0] / project.fps
+    with wave.open(str(compose(store, project, 120, build=True))) as file:
+        sound = np.frombuffer(file.readframes(-1), "<i2").reshape(-1, 2) / 32768
+    level = lambda a, b: np.sqrt((sound[int(a * 48000):int(b * 48000)] ** 2).mean())
+    assert level(drop, drop + 0.4) > 2 * level(drop - 0.2, drop - 0.02) and level(drop - 0.9, drop - 0.3) > level(0.5, 1)
