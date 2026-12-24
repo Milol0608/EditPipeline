@@ -1,6 +1,6 @@
 # ADR-004: How the editor step is integrated
 
-**Status:** Accepted (2026-12-22)
+**Status:** Accepted (2026-12-22). The editor for changes by hand is now OpenShot, see [ADR-019](ADR-019-openshot-for-editing-by-hand.md)
 
 ## Context
 Titles, captions, shake, transitions and music are done by hand in CapCut today. Your reference video has Claude write a CapCut project while CapCut is closed. No official CapCut interface was found. Third-party reports say some versions accept written projects (Windows 9.5.0) and others reject them (8.7.0 with old templates, 10.x). FFmpeg on this PC has the filters needed for the basic versions of all these effects.

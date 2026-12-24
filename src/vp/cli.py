@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from . import approvals, checks, diagram, export, footage, ops, paid, skeleton, stages, text, voice
+from . import approvals, checks, diagram, export, footage, openshot, ops, paid, skeleton, stages, text, voice
 from .doctor import check
 from .ff import MediaError
 from .render import FINAL, ROUGH, Renderer
@@ -113,6 +113,9 @@ def _parser() -> argparse.ArgumentParser:
     good.add_argument("numbers", type=int, nargs="+")
     final = add("final", "render the finished video and check it")
     final.add_argument("--shape", choices=["vertical", "wide", "square"], action="append")
+    hand = add("openshot", "make an OpenShot project you can open and change")
+    hand.add_argument("--export", action="store_true", help="also make the video with OpenShot")
+    hand.add_argument("--open", action="store_true", help="open the project in OpenShot afterwards")
     add("capcut", "write a CapCut project").add_argument("--send", action="store_true", help="add it to CapCut, which must be closed")
 
     money = commands.add_parser("paid", help="paid requests and uploads").add_subparsers(dest="paid", required=True)
@@ -346,6 +349,13 @@ def _run(args: argparse.Namespace) -> int:
         return _final(args, store, project)
     elif args.command == "sheet":
         print("\n".join(map(str, export.sheet(store, project))))
+    elif args.command == "openshot":
+        target, video, notes = openshot.make(store, project, args.export)
+        print(f"OpenShot project: {target}" + (f"\nVideo: {video}" if video else ""))
+        for line in notes:
+            print(f"note     {line}")
+        if args.open:
+            openshot.show(target)
     elif args.command == "capcut":
         print(export.capcut(store, project, args.send))
     elif args.command == "paid":

@@ -50,6 +50,7 @@ For a full example with real clips, Higgsfield shots and effects, see [examples/
 | Narration | Free voice (354 MB download), a rough Windows voice, or your own recording |
 | Vertical, wide and square, from seconds to long videos | Yes |
 | CGI, new shots and changes to your footage, plus music and voices, through Higgsfield | Needs a Higgsfield account. Quoted, approved one by one, capped at 200 credits per video |
-| CapCut project | Optional and unofficial. Not yet confirmed in CapCut itself |
+| OpenShot project you can open and change yourself: `vp openshot` | Free. Needs [OpenShot](https://www.openshot.org/download) 4.1 or newer (238 MB). Tested on Windows with 4.3.0 |
+| CapCut project | Optional and unofficial. Not yet confirmed in CapCut itself, and CapCut 10 is reported to reject it |
 
 See the [plan and what has been tested](docs/plan.md), and the [decisions](docs/adr/README.md).

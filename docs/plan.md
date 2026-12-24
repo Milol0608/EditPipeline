@@ -16,8 +16,8 @@ All milestones have code. Where the build differs from this plan, [ADR-017](adr/
 | M1 Diagram | Works. Suggestions tested by writing to the artifact's database, not by clicking in the online page |
 | M2 Short video | Works. A 48-second short from real NASA clips went from skeleton to final render |
 | M3 Polish | Works: graphics, two caption styles, three shapes. Captions from real speech are untested |
-| M4 Paid tools | Works. One Higgsfield draft (18 credits) went through quote, approval, upload, generation and import; a blocked one was refunded. The Kokoro voice is untested |
-| M5 CapCut | `capcut-cli` accepts the file. Opening it in CapCut is untested |
+| M4 Paid tools | Works. New shots, shots from reference pictures and an edit of real footage went through quote, approval, upload, generation and import; a blocked one was refunded. The Kokoro voice is untested |
+| M5 Editing by hand | OpenShot works on Windows (4.3.0): a 24-second and a 48-second video rebuilt frame for frame in length (ADR-019). The CapCut export is untested in CapCut |
 | M6 Long videos | A 10-minute rough cut with 200 shots took 87 s; changing one section took 22 s. 45 minutes is untested |
 
 ---
@@ -369,7 +369,7 @@ Each adapter provides: `abilities`, `available`, `quote`, `submit`, `status`, `f
 
 ### CapCut (optional)
 - **Must do:** receive a project containing clips, cuts, speed, text, audio and markers.
-- **Known:** no official way to do this was found. I didn't find CapCut installed on this PC.
+- **Known:** no official way to do this was found. [ADR-019](adr/ADR-019-openshot-for-editing-by-hand.md) uses OpenShot instead.
 - **Reported:** the open-source `capcut-cli` (MIT) writes projects that worked in Windows 9.5.0. Version 8.7.0 rejected older templates, and 10.x is reported to reject tool-written projects. CapCut must be closed while writing.
 - **Risk:** a third-party review quotes CapCut's terms as restricting reverse engineering and automated scripts. Whether that covers local project files is unclear. Read the [terms](https://www.capcut.com/clause/terms-of-service) before milestone 5.
 - **Unknown:** whether your version accepts it. A one-day test comes before any real work.

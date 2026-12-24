@@ -60,6 +60,9 @@ A skeleton can also arrive as a suggestion's text when syncing. On an existing p
 ## Finish
 12. `vp rough <name>`. Give the user the section files to watch. `vp approve-section <name> 1 2 3` only for the ones they approve.
 13. `vp final <name>` (add `--shape wide --shape vertical` for both). Report every problem and note it prints. The user approves the finished file.
-14. `vp sheet <name>` writes the edit sheet. `vp capcut <name> --send` makes a CapCut project. It is unofficial and hasn't been confirmed in CapCut: close CapCut first, and ask the user to check the result.
+14. `vp openshot <name>` makes an OpenShot project the user can open and change by hand; `--export` also makes the video there, and `--open` opens the window. Offer it when they want to edit themselves. If OpenShot is missing, give the size (238 MB) and ask before installing: `winget install --id OpenShot.OpenShot --exact` on Windows, openshot.org elsewhere.
+    - Tell them which shots it says are fixed, and that changes made in OpenShot don't come back to the plan or the artifact. Every run makes a new project file, so their changes are never replaced.
+    - Look at frames of the exported video, not OpenShot's preview: fonts can differ. Heavy families such as Arial Black export as plain Arial; Impact and bold Arial are fine.
+15. `vp sheet <name>` writes the edit sheet. `vp capcut <name> --send` makes a CapCut project. It is unofficial and hasn't been confirmed in CapCut: close CapCut first, and ask the user to check the result.
 
 Never publish to a social platform, spend credits or upload footage without a yes for that exact thing.

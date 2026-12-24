@@ -22,3 +22,4 @@ Accepted by the project owner on 2026-12-22, except where marked. A changed deci
 | [016](ADR-016-one-public-repo-local-videos.md) | One public repo with everything in it; videos stay on each computer | Accepted |
 | [017](ADR-017-as-built.md) | Simplifications made while building | Proposed |
 | [018](ADR-018-shot-list-first-higgsfield-for-cgi.md) | The shot list comes first; Higgsfield makes the CGI, normal editing does the rest | Accepted |
+| [019](ADR-019-openshot-for-editing-by-hand.md) | OpenShot is the editor for changes by hand; FFmpeg still makes the final | Accepted |
